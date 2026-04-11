@@ -174,6 +174,11 @@ Changes to the audio pipeline affect all users.
   bus message types, such as the `STREAM_COLLECTION` messages from HLS streams,
   caused it. The audio actor now drops these messages. (#2030, !2359)
 
+- Play audio with GStreamer's `playbin3` element, in place of `playbin`.
+  `playbin` is in maintenance-only mode upstream, while `playbin3` is the
+  recommended playback element. It is designed to reuse decoders across track
+  changes, for lower CPU and memory use. (#2127, !2256)
+
 ### Core API
 
 Changes to the Core API affect frontends and clients.
