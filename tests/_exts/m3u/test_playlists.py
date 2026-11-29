@@ -10,7 +10,7 @@ import pytest
 from mopidy import core
 from mopidy._exts.m3u.backend import M3UBackend
 from mopidy.models import Playlist, Track
-from tests import dummy_audio, path_to_data_dir
+from tests import path_to_data_dir
 
 
 def generate_song(i):
@@ -34,8 +34,7 @@ class TestM3UPlaylistsProvider:
         self.playlists_dir = self.config["m3u"]["playlists_dir"]
         self.base_dir = self.config["m3u"]["base_dir"] or self.playlists_dir
 
-        audio = dummy_audio.create_proxy()
-        backend = M3UBackend.start(config=self.config, audio=audio).proxy()
+        backend = M3UBackend.start(config=self.config).proxy()
         self.core = core.Core(config=self.config, backends=[backend])
 
     def teardown_method(self):

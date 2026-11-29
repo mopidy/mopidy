@@ -10,13 +10,12 @@ from mopidy.types import UriScheme
 from . import playlists
 
 if TYPE_CHECKING:
-    from mopidy.audio import AudioProxy
     from mopidy.config import Config
 
 
 class M3UBackend(pykka.ThreadingActor, backend.Backend):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme("m3u")]
 
-    def __init__(self, *, config: Config, audio: AudioProxy) -> None:
-        super().__init__(config=config, audio=audio)
+    def __init__(self, *, config: Config) -> None:
+        super().__init__(config=config)
         self.playlists = playlists.M3UPlaylistsProvider(self, config)

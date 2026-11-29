@@ -1,5 +1,3 @@
-from unittest import mock
-
 import pytest
 
 from mopidy._exts.file import backend
@@ -35,4 +33,4 @@ def config(media_dirs, follow_symlinks) -> Config:
 
 @pytest.fixture
 def provider(config):
-    return backend.FileBackend(audio=mock.Mock(), config=config).library
+    return backend.FileBackend(config=config).library

@@ -8,7 +8,6 @@ import pykka
 
 from mopidy import audio as audio_lib
 from mopidy import backend
-from mopidy.audio import AudioProxy
 from mopidy.config import Config
 from mopidy.media import MediaReader
 from mopidy.models import Track
@@ -18,8 +17,8 @@ logger = logging.getLogger(__name__)
 
 
 class StreamBackend(pykka.ThreadingActor, backend.Backend):
-    def __init__(self, *, config: Config, audio: AudioProxy) -> None:
-        super().__init__(config=config, audio=audio)
+    def __init__(self, *, config: Config) -> None:
+        super().__init__(config=config)
 
         self._media_reader = MediaReader.create(
             config=config,
@@ -32,7 +31,7 @@ class StreamBackend(pykka.ThreadingActor, backend.Backend):
         )
 
         self.library = StreamLibraryProvider(backend=self)
-        self.playback = StreamPlaybackProvider(audio=audio, backend=self)
+        self.playback = StreamPlaybackProvider(backend=self)
         self.playlists = None
 
         uri_schemes = audio_lib.supported_uri_schemes(config["stream"]["protocols"])
