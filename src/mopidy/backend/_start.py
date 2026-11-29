@@ -5,6 +5,7 @@ import warnings
 from typing import TYPE_CHECKING, Any, cast
 
 from ._backend import Backend
+from ._playback import _audio_context
 
 if TYPE_CHECKING:
     from mopidy.audio._api import AudioProxy
@@ -40,7 +41,11 @@ def start_backend_actor(
             stacklevel=2,
         )
         kwargs["audio"] = audio
-    return cast("BackendProxy", backend_class.start(**kwargs).proxy())
+    token = _audio_context.set(audio)
+    try:
+        return cast("BackendProxy", backend_class.start(**kwargs).proxy())
+    finally:
+        _audio_context.reset(token)
 
 
 def _takes_audio(backend_class: type[BackendActor]) -> bool:
