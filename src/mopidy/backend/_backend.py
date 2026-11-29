@@ -23,9 +23,15 @@ class Backend:
     message. This will make Mopidy print the error message and exit so that
     the user can fix the issue.
 
+    /// warning | Deprecated `audio` argument
+    The `audio` argument is deprecated since Mopidy 4.1, and will be removed in
+    Mopidy 5.0. Leave out `audio` from the backend's `__init__()`, and create
+    the playback provider as `PlaybackProvider(backend=self)`.
+    ///
+
     Args:
         config: The global config object.
-        audio: Actor proxy for the audio subsystem.
+        audio: Deprecated.
     """
 
     library: LibraryProvider | None = None
@@ -56,7 +62,7 @@ class Backend:
         self,
         *,
         config: Config,  # noqa: ARG002
-        audio: AudioProxy,  # noqa: ARG002
+        audio: AudioProxy | None = None,  # noqa: ARG002
     ) -> None:
         super().__init__()
 
