@@ -20,8 +20,16 @@ _MODULES: dict[str, str] = {
 
 # The deprecated public names, mapped to a hint for the warning.
 _DEPRECATED: dict[str, str] = {
+    "Audio": (
+        " Tests that drive core with a dummy audio layer use"
+        " mopidy.testing.DummyServer."
+    ),
     "AudioListener": (
         " Frontends get the playback events from mopidy.core.CoreListener."
+    ),
+    "AudioProxy": (
+        " Backends get no audio argument, and create the PlaybackProvider with"
+        " only the backend argument."
     ),
     "supported_uri_schemes": "",
 }

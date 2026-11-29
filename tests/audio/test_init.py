@@ -14,7 +14,9 @@ from mopidy.audio._utils import supported_uri_schemes
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
+        ("Audio", _api.Audio),
         ("AudioListener", AudioListener),
+        ("AudioProxy", _api.AudioProxy),
         ("supported_uri_schemes", supported_uri_schemes),
     ],
 )
@@ -32,7 +34,9 @@ def test_import_of_deprecated_name_warns_at_importing_module(name, expected):
         assert record.filename == "<string>"
 
 
-@pytest.mark.parametrize("name", ["AudioListener", "supported_uri_schemes"])
+@pytest.mark.parametrize(
+    "name", ["Audio", "AudioListener", "AudioProxy", "supported_uri_schemes"]
+)
 def test_attribute_access_of_deprecated_name_warns_at_caller(name):
     with warnings.catch_warnings(record=True) as records:
         warnings.simplefilter("always")
@@ -41,15 +45,6 @@ def test_attribute_access_of_deprecated_name_warns_at_caller(name):
     assert len(records) == 1
     assert records[0].category is DeprecationWarning
     assert records[0].filename == __file__
-
-
-def test_audio_and_audio_proxy_import_with_no_warning():
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        from mopidy.audio import Audio, AudioProxy  # noqa: PLC0415
-
-    assert Audio is _api.Audio
-    assert AudioProxy is _api.AudioProxy
 
 
 def test_unknown_attribute_raises_attribute_error():

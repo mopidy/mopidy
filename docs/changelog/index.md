@@ -185,6 +185,13 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   gives a `DeprecationWarning`. The `audio` argument will be removed in Mopidy
   5.0.
 
+- Deprecate [`Audio`][mopidy.audio.Audio] and
+  [`AudioProxy`][mopidy.audio.AudioProxy] in `mopidy.audio`. An import of these
+  names from `mopidy.audio` gives a `DeprecationWarning`. A backend with no
+  `audio` argument has no use for `AudioProxy`. Tests that drive core with a
+  dummy audio layer use [`DummyServer`][mopidy.testing.DummyServer]. The names
+  will be removed from `mopidy.audio` in Mopidy 5.0. (!2409)
+
 - Deprecate the `Extension.version` class attribute. Mopidy now gets the version
   from the distribution that registers the extension's entry point, and no
   longer reads the attribute. (!2298)
@@ -260,8 +267,6 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
 
 - Remove `GstAudio` from `mopidy.audio`. It is the GStreamer implementation of
   the [`Audio`][mopidy.audio.Audio] API, and is not part of the public API.
-  Use [`Audio`][mopidy.audio.Audio] and [`AudioProxy`][mopidy.audio.AudioProxy]
-  in type hints.
 
 - Handle all GStreamer bus messages on the audio actor thread. Before,
   the GLib main loop thread and the actor thread changed the audio state at the

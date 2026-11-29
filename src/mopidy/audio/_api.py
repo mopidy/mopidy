@@ -22,6 +22,12 @@ class Audio:
     implementation is to make it a bit easier to mock the audio layer in tests.
     If we ever add more implementations, changes to this API will probably be
     necessary.
+
+    /// warning | Deprecated
+    Deprecated since Mopidy 4.1, and will be removed from the public API in
+    Mopidy 5.0. Tests that drive core with a dummy audio layer use
+    [DummyServer][mopidy.testing.DummyServer].
+    ///
     """
 
     state: PlaybackState = PlaybackState.STOPPED
