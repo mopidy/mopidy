@@ -2,16 +2,15 @@
 
 The overall architecture of Mopidy is organized around multiple frontends and
 backends. The frontends use the core API. The core actor makes multiple backends
-work as one. The backends connect to various music sources. The core actor use
-the mixer actor to control volume, while the backends use the audio actor to
-play audio.
+work as one. The backends connect to various music sources. The core actor uses
+the mixer actor to control volume, and the audio actor to play audio.
 
 ```mermaid
 graph LR
   frontend[Multiple frontends] --> core[Core];
   core --> backend[Multiple backends];
   core --> mixer[Mixer];
-  backend --> audio[Audio];
+  core --> audio[Audio];
 ```
 
 ## Frontends
@@ -75,7 +74,6 @@ graph LR
   local_library --> local_disk[(Local disk)];
   local --> local_playback{{Local playback provider}};
   local_playback --> local_disk;
-  local_playback --> audio[Audio];
   local --> local_playlists{{Local playlists provider}};
   local_playlists --> local_disk;
 
@@ -83,7 +81,6 @@ graph LR
   spotify_library --> spotify_service[(Spotify service)];
   spotify --> spotify_playback{{Spotify playback provider}};
   spotify_playback --> spotify_service;
-  spotify_playback --> audio;
   spotify --> spotify_playlists{{Spotify playlists provider}};
   spotify_playlists --> spotify_service;
 ```
@@ -91,9 +88,7 @@ graph LR
 ## Audio
 
 The audio actor is a thin wrapper around the parts of the GStreamer library we
-use. If you implement an advanced backend, you may need to implement your own
-playback provider using the [Audio API](audio.md), but most backends can use the
-default playback provider without any changes.
+use. It plays the URIs from the playback providers of the backends.
 
 ## Mixer
 

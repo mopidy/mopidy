@@ -19,8 +19,8 @@ from mopidy.types import DurationMs
 
 
 class MyBackend(pykka.ThreadingActor, backend.Backend):
-    def __init__(self, *, config, audio):
-        super().__init__(config=config, audio=audio)
+    def __init__(self, *, config):
+        super().__init__(config=config)
         self.media_reader = MediaReader.create(config=config, timeout=DurationMs(5000))
 
     def on_stop(self) -> None:

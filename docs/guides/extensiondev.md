@@ -231,10 +231,9 @@ from mopidy import backend
 
 
 class SoundspotBackend(pykka.ThreadingActor, backend.Backend):
-    def __init__(self, config, audio):
-        super().__init__()
+    def __init__(self, *, config):
+        super().__init__(config=config)
         self.config = config
-        self.audio = audio
 
     # Your backend implementation
 ```
@@ -500,7 +499,7 @@ def test_setup():
 ### Testing backend actors
 
 Backends can usually be constructed with a small mockup of the configuration
-file, and mocking the audio actor:
+file:
 
 ```python
 @pytest.fixture
@@ -518,7 +517,7 @@ def config():
 
 
 def get_backend(config):
-    return backend.MyBackend(config=config, audio=mock.Mock())
+    return backend.MyBackend(config=config)
 ```
 
 The following libraries might be useful for mocking any HTTP requests that
