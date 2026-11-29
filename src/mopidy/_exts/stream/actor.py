@@ -6,8 +6,8 @@ from typing import override
 
 import pykka
 
-from mopidy import audio as audio_lib
 from mopidy import backend
+from mopidy.audio._utils import supported_uri_schemes
 from mopidy.config import Config
 from mopidy.media import MediaReader
 from mopidy.models import Track
@@ -34,7 +34,7 @@ class StreamBackend(pykka.ThreadingActor, backend.Backend):
         self.playback = StreamPlaybackProvider(backend=self)
         self.playlists = None
 
-        uri_schemes = audio_lib.supported_uri_schemes(config["stream"]["protocols"])
+        uri_schemes = supported_uri_schemes(config["stream"]["protocols"])
         if UriScheme("file") in StreamBackend.uri_schemes and config["file"]["enabled"]:
             logger.warning(
                 'The stream/protocols config value includes the "file" '

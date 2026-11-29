@@ -12,7 +12,7 @@ from pykka.typing import proxy_method
 
 if TYPE_CHECKING:
     from mopidy._lib.gi import Gst
-    from mopidy.audio import AudioProxy
+    from mopidy.audio._api import AudioProxy
     from mopidy.models import Track
     from mopidy.types import DurationMs, Uri
 

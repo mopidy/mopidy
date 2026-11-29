@@ -24,7 +24,7 @@ from mopidy.mixer import MixerActor, MixerProxy
 from mopidy.types import Percentage
 
 if TYPE_CHECKING:
-    from mopidy.audio import AudioProxy
+    from mopidy.audio._api import AudioProxy
 
 logger = logging.getLogger(__name__)
 

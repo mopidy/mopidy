@@ -2,12 +2,12 @@ from unittest import mock
 
 import pytest
 
-from mopidy import audio
+from mopidy.audio._listener import AudioListener
 
 
 @pytest.fixture
 def listener():
-    return audio.AudioListener()
+    return AudioListener()
 
 
 def test_on_event_forwards_to_specific_handler(listener):

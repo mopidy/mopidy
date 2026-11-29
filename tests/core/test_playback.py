@@ -85,7 +85,7 @@ class BaseTest:
         self.add_to_tracklist(*self.tracks)
 
         self.events = []
-        self.patcher = mock.patch("mopidy.audio.AudioListener.send")
+        self.patcher = mock.patch("mopidy.audio._listener.AudioListener.send")
         self.send_mock = self.patcher.start()
 
         def send(event, **kwargs):

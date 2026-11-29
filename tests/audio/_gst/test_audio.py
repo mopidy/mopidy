@@ -6,12 +6,12 @@ from unittest import mock
 import pykka
 import pytest
 
-from mopidy import audio
 from mopidy._lib import paths
 from mopidy._lib.gi import Gst
 from mopidy.audio._gst import GstAudio
 from mopidy.audio._gst.pipeline import GstPlaybackPipeline
 from mopidy.audio._gst.types import GstState
+from mopidy.audio._listener import AudioListener
 from mopidy.types import PlaybackState
 from tests import path_to_data_dir
 
@@ -88,7 +88,7 @@ class TestAudio(BaseTest):
         pass  # TODO: Implement test
 
 
-class DummyAudioListener(pykka.ThreadingActor, audio.AudioListener):
+class DummyAudioListener(pykka.ThreadingActor, AudioListener):
     def __init__(self):
         super().__init__()
         self.events = []

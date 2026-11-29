@@ -1,4 +1,4 @@
-from mopidy.audio import supported_uri_schemes
+from mopidy.audio._utils import supported_uri_schemes
 from mopidy.types import UriScheme
 
 
