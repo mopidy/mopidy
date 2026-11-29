@@ -171,6 +171,13 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   API. Catch [`MediaReaderError`][mopidy.media.MediaReaderError] instead. The
   deprecated API will be removed in Mopidy 5.0. (#2326, !2337)
 
+- Deprecate [`AudioListener`][mopidy.audio.AudioListener] and
+  [`supported_uri_schemes()`][mopidy.audio.supported_uri_schemes] in
+  `mopidy.audio`. An import of these names from `mopidy.audio` gives a
+  `DeprecationWarning`. Frontends get the playback events from
+  [`CoreListener`][mopidy.core.CoreListener]. The names will be removed from
+  `mopidy.audio` in Mopidy 5.0. (!2409)
+
 - Deprecate the `audio` argument of [`Backend`][mopidy.backend.Backend] and
   [`PlaybackProvider`][mopidy.backend.PlaybackProvider]. Mopidy gives `audio` to
   a backend only if the backend's `__init__()` has an `audio` parameter, and

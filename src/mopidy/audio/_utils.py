@@ -12,6 +12,11 @@ if TYPE_CHECKING:
 def supported_uri_schemes(uri_schemes: Iterable[UriScheme]) -> set[UriScheme]:
     """Determine which URIs we can actually support from provided whitelist.
 
+    /// warning | Deprecated
+    Deprecated since Mopidy 4.1, and will be removed from the public API in
+    Mopidy 5.0.
+    ///
+
     Args:
         uri_schemes: List/set of URIs to check support for.
     """
