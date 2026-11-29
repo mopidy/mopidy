@@ -143,6 +143,12 @@ class DummyServer[P: BackendProxy = DummyBackendProxy]:
                 backends.append(proxy)
             for proxy in backends:
                 proxy.ping().get()
+            backends_with_playback = {
+                scheme: proxy
+                for proxy in backends
+                if proxy.has_playback().get()
+                for scheme in proxy.uri_schemes.get()
+            }
 
             core = cast(
                 "CoreProxy",
@@ -164,7 +170,11 @@ class DummyServer[P: BackendProxy = DummyBackendProxy]:
             self.backend = cast("P", backends[0])
             self.backends = backends
             self._mixer = mixer
-            self.playback = DummyPlayback(audio, wait_for_core=self.wait_for_core)
+            self.playback = DummyPlayback(
+                audio,
+                backends=backends_with_playback,
+                wait_for_core=self.wait_for_core,
+            )
             self._exit_stack = stack.pop_all()
         return self
 

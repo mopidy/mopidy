@@ -30,6 +30,7 @@ class DummyAudio(pykka.ThreadingActor, Audio):
         self._stream_pending = False
         self._tags: dict[str, list[Any]] = {}
         self._about_to_finish_callback: Callable[[], None] | None = None
+        self._failing_uris: set[str] = set()
 
     @override
     def set_uri(
@@ -88,6 +89,10 @@ class DummyAudio(pykka.ThreadingActor, Audio):
     def get_current_tags(self) -> dict[str, list[Any]]:
         return self._tags
 
+    def fail_uri(self, uri: str) -> None:
+        """Make each later start of a stream with this URI fail."""
+        self._failing_uris.add(uri)
+
     def begin_end_of_stream(self) -> Callable[[], None] | None:
         """Prepare a URI change, and give the about-to-finish callback.
 
@@ -101,9 +106,11 @@ class DummyAudio(pykka.ThreadingActor, Audio):
         """Send the events for the end of the current stream.
 
         If the about-to-finish callback set a new URI, the next stream starts.
-        Else playback reaches the end of the stream.
+        If it set no URI, or the next stream fails, playback reaches the end
+        of the stream.
         """
-        if self._uri is None:
+        if self._uri is None or self._next_stream_fails():
+            self._uri = None
             self._tags = {}
             AudioListener.send("reached_end_of_stream")
         else:
@@ -114,6 +121,9 @@ class DummyAudio(pykka.ThreadingActor, Audio):
 
     def _change_state(self, new_state: PlaybackState) -> bool:
         if self._uri is None:
+            return False
+
+        if new_state != PlaybackState.STOPPED and self._next_stream_fails():
             return False
 
         if new_state == PlaybackState.STOPPED:
@@ -135,3 +145,7 @@ class DummyAudio(pykka.ThreadingActor, Audio):
             target_state=None,
         )
         return True
+
+    def _next_stream_fails(self) -> bool:
+        """Tell if the stream for the URI fails when it starts."""
+        return self._stream_pending and self._uri in self._failing_uris
