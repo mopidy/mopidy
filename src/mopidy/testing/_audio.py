@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import pykka
+
+from mopidy.audio._api import Audio
+from mopidy.audio._listener import AudioListener
+from mopidy.types import DurationMs, PlaybackState
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from mopidy._lib.gi import Gst
+
+
+class DummyAudio(pykka.ThreadingActor, Audio):
+    """An audio actor with no media framework.
+
+    It sends the audio events that core needs for each play.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.state = PlaybackState.STOPPED
+        self._position = DurationMs(0)
+        self._uri: str | None = None
+        # True if the next state change sends `stream_changed`, because
+        # the stream for the URI has not started.
+        self._stream_pending = False
+        self._tags: dict[str, list[Any]] = {}
+
+    @override
+    def set_uri(
+        self,
+        uri: str,
+        live_stream: bool = False,
+        download: bool = False,
+    ) -> None:
+        self._position = DurationMs(0)
+        self._uri = uri
+        self._stream_pending = True
+        self._tags = {}
+
+    @override
+    def set_source_setup_callback(
+        self,
+        callback: Callable[[Gst.Element], None],
+    ) -> None:
+        pass
+
+    @override
+    def set_about_to_finish_callback(
+        self,
+        callback: Callable[[], None] | None,
+    ) -> None:
+        pass
+
+    @override
+    def get_position(self) -> DurationMs:
+        return self._position
+
+    @override
+    def set_position(self, position: DurationMs) -> bool:
+        self._position = position
+        AudioListener.send("position_changed", position=position)
+        return True
+
+    @override
+    def start_playback(self) -> bool:
+        return self._change_state(PlaybackState.PLAYING)
+
+    @override
+    def pause_playback(self) -> bool:
+        return self._change_state(PlaybackState.PAUSED)
+
+    @override
+    def prepare_change(self) -> bool:
+        self._uri = None
+        return True
+
+    @override
+    def stop_playback(self) -> bool:
+        return self._change_state(PlaybackState.STOPPED)
+
+    @override
+    def get_current_tags(self) -> dict[str, list[Any]]:
+        return self._tags
+
+    def _change_state(self, new_state: PlaybackState) -> bool:
+        if self._uri is None:
+            return False
+
+        if new_state == PlaybackState.STOPPED:
+            self._stream_pending = True
+            self._uri = None
+
+        if self._stream_pending:
+            self._stream_pending = False
+            AudioListener.send("stream_changed", uri=self._uri)
+
+        if self._uri is not None:
+            AudioListener.send("position_changed", position=0)
+
+        old_state, self.state = self.state, new_state
+        AudioListener.send(
+            "state_changed",
+            old_state=old_state,
+            new_state=new_state,
+            target_state=None,
+        )
+        return True
