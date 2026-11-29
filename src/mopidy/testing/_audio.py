@@ -93,6 +93,13 @@ class DummyAudio(pykka.ThreadingActor, Audio):
         """Make each later start of a stream with this URI fail."""
         self._failing_uris.add(uri)
 
+    def set_stream_title(self, title: str | None) -> None:
+        """Set the title tag of the current stream, and send the tag event."""
+        # Core ignores a tag event if the tags are empty. An empty list
+        # clears the stream title in core.
+        self._tags["title"] = [] if title is None else [title]
+        AudioListener.send("tags_changed", tags={"title"})
+
     def begin_end_of_stream(self) -> Callable[[], None] | None:
         """Prepare a URI change, and give the about-to-finish callback.
 

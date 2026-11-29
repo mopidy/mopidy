@@ -1,3 +1,4 @@
+import threading
 from typing import ClassVar
 
 import pytest
@@ -124,3 +125,54 @@ def test_end_stream_into_a_failed_track_stops_playback(server, recorder):
         "playback_state_changed",
         "track_playback_ended",
     ]
+
+
+def test_set_stream_metadata_sets_the_stream_title(server, recorder):
+    play(server, TRACK_A)
+
+    server.playback.set_stream_metadata(title="Song")
+    server.wait_for_core()
+
+    assert server.core.playback.get_stream_title().get() == "Song"
+    assert recorder.get_event_names().get()[-1] == "stream_title_changed"
+
+
+def test_set_stream_metadata_with_no_title_clears_the_stream_title(server):
+    play(server, TRACK_A)
+    server.playback.set_stream_metadata(title="Song")
+
+    server.playback.set_stream_metadata()
+
+    assert server.core.playback.get_stream_title().get() is None
+
+
+def test_set_stream_metadata_acts_after_earlier_calls_to_core():
+    # Core waits for the backend in play(), and the backend waits for the
+    # gate. Thus play() stays in the inbox of core until the gate opens.
+    gate = threading.Event()
+
+    class GatedPlaybackProvider(backend.PlaybackProvider):
+        def translate_uri(self, uri):
+            gate.wait(timeout=5)
+            return uri
+
+    class GatedBackend(DummyBackend):
+        def __init__(self, config):
+            super().__init__(config)
+            self.playback = GatedPlaybackProvider(backend=self)
+
+    with DummyServer(backend=GatedBackend) as server:
+        server.backend.add_tracks(TRACK_A).get()
+        server.core.tracklist.add(uris=[TRACK_A.uri]).get()
+        server.core.playback.play()
+
+        trigger = threading.Thread(
+            target=server.playback.set_stream_metadata,
+            kwargs={"title": "Song"},
+        )
+        trigger.start()
+        trigger.join(timeout=0.1)
+        gate.set()
+        trigger.join()
+
+        assert server.core.playback.get_stream_title().get() == "Song"

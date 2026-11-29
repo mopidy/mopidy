@@ -96,3 +96,14 @@ class DummyPlayback:
             # audio actor. This must run outside of the audio actor.
             callback()
         self._audio.finish_end_of_stream().get()
+
+    def set_stream_metadata(self, *, title: str | None = None) -> None:
+        """Make the current stream report this stream metadata.
+
+        Args:
+            title: The stream title. Core sends the
+                [stream_title_changed][mopidy.core.CoreListener.stream_title_changed]
+                event, as for a real stream. `None` clears the stream title.
+        """
+        self._wait_for_earlier_calls_to_core()
+        self._audio.set_stream_title(title).get()
