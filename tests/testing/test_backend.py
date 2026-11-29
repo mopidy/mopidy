@@ -1,11 +1,14 @@
 import logging
+from unittest import mock
 
-from mopidy.models import Image, Ref, SearchResult, Track
+from mopidy.models import Image, Playlist, Ref, SearchResult, Track
+from mopidy.testing import DummyBackend, DummyServer
 from tests.testing import TRACK_A
 
 ROOT = Ref.directory(uri="dummy:/", name="dummy")
 REFS = [Ref.track(uri="dummy:a", name="A"), Ref.directory(uri="dummy:d", name="D")]
 SEARCH_RESULT = SearchResult(uri="dummy:search", tracks=(Track(uri="dummy:a"),))
+PLAYLIST = Playlist(uri="dummy:p", name="P", tracks=(Track(uri="dummy:a", name="A"),))
 
 
 def test_add_tracks_replaces_a_track_with_the_same_uri(server):
@@ -133,3 +136,68 @@ def test_distinct_with_no_result_is_empty_and_logs_a_warning(server, caplog):
 
     assert "'album'" in caplog.text
     assert "{'artist': ['a']}" in caplog.text
+
+
+def test_add_playlists(server):
+    server.backend.add_playlists(PLAYLIST).get()
+
+    assert server.core.playlists.as_list().get() == [
+        Ref.playlist(uri="dummy:p", name="P")
+    ]
+    assert server.core.playlists.lookup("dummy:p").get() == PLAYLIST
+    assert server.core.playlists.get_items("dummy:p").get() == [
+        Ref.track(uri="dummy:a", name="A")
+    ]
+
+
+def test_add_playlists_replaces_a_playlist_with_the_same_uri(server):
+    new_playlist = Playlist(uri=PLAYLIST.uri, name="New")
+
+    server.backend.add_playlists(PLAYLIST).get()
+    server.backend.add_playlists(new_playlist).get()
+
+    assert server.core.playlists.lookup(PLAYLIST.uri).get() == new_playlist
+    assert len(server.core.playlists.as_list().get()) == 1
+
+
+def test_create_playlist(server):
+    playlist = server.core.playlists.create("New").get()
+
+    assert playlist == Playlist(uri="dummy:New", name="New")
+    assert server.core.playlists.lookup(playlist.uri).get() == playlist
+
+
+def test_save_playlist(server):
+    server.backend.add_playlists(PLAYLIST).get()
+    changed = PLAYLIST.replace(name="Changed")
+
+    assert server.core.playlists.save(changed).get() == changed
+    assert server.core.playlists.lookup(PLAYLIST.uri).get() == changed
+
+
+def test_delete_playlist(server):
+    server.backend.add_playlists(PLAYLIST).get()
+
+    assert server.core.playlists.delete(PLAYLIST.uri).get() is True
+    assert server.core.playlists.lookup(PLAYLIST.uri).get() is None
+    assert server.core.playlists.as_list().get() == []
+
+
+def test_delete_unknown_playlist(server):
+    assert server.core.playlists.delete("dummy:x").get() is False
+
+
+class SaveFailsBackend(DummyBackend):
+    def __init__(self, config):
+        super().__init__(config)
+        self.playlists.save = mock.Mock(return_value=None)
+
+
+def test_a_mocked_save_changes_only_save():
+    with DummyServer(backend=SaveFailsBackend) as server:
+        server.backend.add_playlists(PLAYLIST).get()
+        created = server.core.playlists.create("New").get()
+
+        assert server.core.playlists.save(PLAYLIST.replace(name="X")).get() is None
+        assert server.core.playlists.lookup(PLAYLIST.uri).get() == PLAYLIST
+        assert server.core.playlists.lookup(created.uri).get() == created
