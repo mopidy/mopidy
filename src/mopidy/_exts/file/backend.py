@@ -4,7 +4,6 @@ from typing import ClassVar, override
 import pykka
 
 from mopidy import backend
-from mopidy.audio import AudioProxy
 from mopidy.config import Config
 from mopidy.media import MediaReader
 from mopidy.types import DurationMs, Uri, UriScheme
@@ -17,8 +16,8 @@ logger = logging.getLogger(__name__)
 class FileBackend(pykka.ThreadingActor, backend.Backend):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme("file")]
 
-    def __init__(self, *, config: Config, audio: AudioProxy) -> None:
-        super().__init__(config=config, audio=audio)
+    def __init__(self, *, config: Config) -> None:
+        super().__init__(config=config)
         self._media_reader = MediaReader.create(
             config=config,
             timeout=DurationMs(config["file"]["metadata_timeout"]),
@@ -28,7 +27,7 @@ class FileBackend(pykka.ThreadingActor, backend.Backend):
             config=config,
             media_reader=self._media_reader,
         )
-        self.playback = FilePlaybackProvider(audio=audio, backend=self)
+        self.playback = FilePlaybackProvider(backend=self)
         self.playlists = None
 
     @override

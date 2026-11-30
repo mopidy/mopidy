@@ -16,6 +16,7 @@ from mopidy._lib import gi, logs
 from mopidy._lib.process import exit_process
 from mopidy.audio._start import start_audio_actor
 from mopidy.backend import BackendActor, BackendProxy
+from mopidy.backend._start import start_backend_actor
 from mopidy.config import Config
 from mopidy.core import Core, CoreProxy
 from mopidy.ext import Registry
@@ -161,10 +162,7 @@ def start_backends(
             actor_error_handling(backend_class.__name__),
             logs.log_time_spent(backend_class.__name__),
         ):
-            backend = cast(
-                BackendProxy,
-                backend_class.start(config=config, audio=audio).proxy(),
-            )
+            backend = start_backend_actor(backend_class, config=config, audio=audio)
             backends.append(backend)
 
     # Block until all on_starts have finished, letting them run in parallel

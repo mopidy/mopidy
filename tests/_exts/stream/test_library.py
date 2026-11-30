@@ -25,37 +25,32 @@ def config():
 
 
 @pytest.fixture
-def audio():
-    return mock.Mock()
-
-
-@pytest.fixture
 def track_uri():
     return paths.path_to_uri(path_to_data_dir("song1.wav"))
 
 
-def test_lookup_ignores_unknown_scheme(audio, config):
-    backend = actor.StreamBackend(audio=audio, config=config)
+def test_lookup_ignores_unknown_scheme(config):
+    backend = actor.StreamBackend(config=config)
     assert backend.library.lookup("http://example.com") == []
 
 
-def test_lookup_respects_blacklist(audio, config, track_uri):
+def test_lookup_respects_blacklist(config, track_uri):
     config["stream"]["metadata_blacklist"].append(track_uri)
-    backend = actor.StreamBackend(audio=audio, config=config)
+    backend = actor.StreamBackend(config=config)
 
     assert backend.library.lookup(track_uri) == [Track(uri=track_uri)]
 
 
-def test_lookup_respects_blacklist_globbing(audio, config, track_uri):
+def test_lookup_respects_blacklist_globbing(config, track_uri):
     blacklist_glob = paths.path_to_uri(path_to_data_dir("")) + "*"
     config["stream"]["metadata_blacklist"].append(blacklist_glob)
-    backend = actor.StreamBackend(audio=audio, config=config)
+    backend = actor.StreamBackend(config=config)
 
     assert backend.library.lookup(track_uri) == [Track(uri=track_uri)]
 
 
-def test_lookup_converts_uri_metadata_to_track(audio, config, track_uri):
-    backend = actor.StreamBackend(audio=audio, config=config)
+def test_lookup_converts_uri_metadata_to_track(config, track_uri):
+    backend = actor.StreamBackend(config=config)
 
     result = backend.library.lookup(track_uri)
 
@@ -74,7 +69,7 @@ def media_reader(config: dict[str, Any], mocker: MockerFixture) -> mock.Mock:
 
 
 def test_lookup_gives_metadata_of_playback_target_under_original_uri(
-    audio, config, media_reader
+    config, media_reader
 ):
     media_reader.find_playback_target.return_value = PlaybackTarget(
         uri="http://example.com/stream.mp3",
@@ -85,7 +80,7 @@ def test_lookup_gives_metadata_of_playback_target_under_original_uri(
         ),
         entry=None,
     )
-    backend = actor.StreamBackend(audio=audio, config=config)
+    backend = actor.StreamBackend(config=config)
 
     result = backend.library.lookup("http://example.com/listen.m3u")
 
@@ -96,23 +91,21 @@ def test_lookup_gives_metadata_of_playback_target_under_original_uri(
 
 
 def test_lookup_of_unverified_playback_target_gives_track_with_only_uri(
-    audio, config, media_reader
+    config, media_reader
 ):
     media_reader.find_playback_target.return_value = PlaybackTarget(
         uri="http://example.com/stream.mp3", info=None, entry=None
     )
-    backend = actor.StreamBackend(audio=audio, config=config)
+    backend = actor.StreamBackend(config=config)
 
     result = backend.library.lookup("http://example.com/listen.m3u")
 
     assert result == [Track(uri="http://example.com/listen.m3u")]
 
 
-def test_lookup_with_no_playback_target_gives_track_with_only_uri(
-    audio, config, media_reader
-):
+def test_lookup_with_no_playback_target_gives_track_with_only_uri(config, media_reader):
     media_reader.find_playback_target.return_value = None
-    backend = actor.StreamBackend(audio=audio, config=config)
+    backend = actor.StreamBackend(config=config)
 
     result = backend.library.lookup("http://example.com/listen.m3u")
 

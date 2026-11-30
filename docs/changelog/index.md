@@ -144,6 +144,13 @@ optional. Extensions that do not use them need no changes. (#1011, !2363,
   API. Catch [`MediaReaderError`][mopidy.media.MediaReaderError] instead. The
   deprecated API will be removed in Mopidy 5.0. (#2326, !2337)
 
+- Deprecate the `audio` argument of [`Backend`][mopidy.backend.Backend] and
+  [`PlaybackProvider`][mopidy.backend.PlaybackProvider]. Mopidy gives `audio` to
+  a backend only if the backend's `__init__()` has an `audio` parameter, and
+  then gives a `DeprecationWarning`. A `PlaybackProvider` that gets `audio`
+  gives a `DeprecationWarning`. The `audio` argument will be removed in Mopidy
+  5.0.
+
 - Deprecate the `Extension.version` class attribute. Mopidy now gets the version
   from the distribution that registers the extension's entry point, and no
   longer reads the attribute. (!2298)
@@ -208,6 +215,12 @@ optional. Extensions that do not use them need no changes. (#1011, !2363,
   [`index()`][mopidy.core.TracklistController.index] gives the position of a
   [`TlTrack`][mopidy.models.TlTrack] if its TLID is in the tracklist, also if
   its track is different. Before, `index()` gave `None` in this case. (!2383)
+
+### Backend API
+
+- Make the `audio` argument of [`Backend`][mopidy.backend.Backend] and
+  [`PlaybackProvider`][mopidy.backend.PlaybackProvider] optional, and remove it
+  from the bundled file, stream and M3U backends.
 
 ### Audio
 

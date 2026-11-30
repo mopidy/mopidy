@@ -36,7 +36,7 @@ def media_reader(mocker: MockerFixture) -> mock.Mock:
 def provider(
     config: dict[str, Any], media_reader: mock.Mock
 ) -> actor.StreamPlaybackProvider:
-    return actor.StreamBackend(audio=mock.Mock(), config=config).playback
+    return actor.StreamBackend(config=config).playback
 
 
 def test_translate_uri_gives_the_playback_target(provider, media_reader):
@@ -141,7 +141,7 @@ def test_is_not_live_if_target_is_unverified(provider, media_reader):
 
 def test_is_not_live_if_uri_matches_metadata_blacklist(config, media_reader):
     config["stream"]["metadata_blacklist"] = [STREAM_URI]
-    provider = actor.StreamBackend(audio=mock.Mock(), config=config).playback
+    provider = actor.StreamBackend(config=config).playback
 
     uri = provider.translate_uri(STREAM_URI)
 
