@@ -70,6 +70,7 @@ nav = [
             "reference/backend.md",
             "reference/ext.md",
             "reference/notify.md",
+            "reference/testing.md",
             "reference/exceptions.md",
         ]},
         {"Web" = [

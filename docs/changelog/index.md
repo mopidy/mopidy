@@ -132,6 +132,33 @@ optional. Extensions that do not use them need no changes. (#1011, !2363,
   `notification` event on the WebSocket. The event has the fields `source`,
   `level`, and `message`.
 
+### Testing API
+
+The new [`mopidy.testing`][mopidy.testing] module runs core in the tests of
+extensions, with no copies of the dummy classes from the Mopidy tests. See the
+[Testing API reference](../reference/testing.md), and
+[Testing frontends](../guides/extensiondev.md#testing-frontends) for an example.
+
+- [`DummyServer`][mopidy.testing.DummyServer] is a context manager that starts
+  core with a dummy backend, dummy playback and a dummy mixer. Exit stops all
+  actors, also when the test fails. It takes a partial config, your own
+  backend class, more backends, and an option to start with no mixer.
+
+- [`DummyBackend`][mopidy.testing.DummyBackend] gives the tracks, playlists,
+  images, browse results, search results and distinct values that the test
+  adds.
+
+- The playback triggers in [`DummyPlayback`][mopidy.testing.DummyPlayback] make
+  the current stream end, make a track fail when it plays, and set the stream
+  title.
+
+- [`wait_for_core()`][mopidy.testing.DummyServer.wait_for_core] waits until
+  core has handled its messages, and its events are in the inbox of each
+  listener.
+
+- [`DummyMixer`][mopidy.testing.DummyMixer] starts with an unknown volume and
+  mute state, and sends the mixer events when they change.
+
 ### Deprecations
 
 - Deprecate `mopidy.audio.scan.Scanner`, and the tag helpers
