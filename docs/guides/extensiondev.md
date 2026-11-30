@@ -571,93 +571,149 @@ audio URL to Mopidy's core for playback.
 
 ### Testing frontends
 
-Because most frontends will interact with the Mopidy core, it will most likely
-be necessary to have a full core running for testing purposes:
+Most frontends use core, so a frontend test needs a running core.
+[`DummyServer`][mopidy.testing.DummyServer] starts core with a dummy backend,
+dummy playback and a dummy mixer, and stops them when the test ends. Use it in
+a pytest fixture:
 
-```python
-self.core = core.Core.start(
-    config,
-    backends=[get_backend(config)],
-).proxy()
+```python title="mopidy-soundspot/tests/conftest.py"
+import pytest
+from mopidy.testing import DummyServer
+
+from mopidy_soundspot.frontend import SoundspotFrontend
+
+
+@pytest.fixture
+def server():
+    with DummyServer(config={"soundspot": {"enabled": True}}) as server:
+        yield server
+
+
+@pytest.fixture
+def frontend(server: DummyServer):
+    actor_ref = SoundspotFrontend.start(server.config, server.core)
+    yield actor_ref.proxy()
+    actor_ref.stop()
 ```
 
-It may be advisable to take a quick look at the
-[Pykka API](https://pykka.readthedocs.io/) at this point to make sure that
-you are familiar with `ThreadingActor`, `ThreadingFuture`, and the
-"proxies" that allow you to access the attributes and methods of the actor
-directly.
+The `frontend` fixture uses the `server` fixture, so the frontend stops before
+core stops.
 
-You'll also need a list of `mopidy.models.Track` and a list of URIs in
-order to populate the core with some simple tracks that can be used for
-testing:
+In the test, add tracks to the dummy backend, and send calls to core as a
+client does.
+To make an event that comes from playback, use the playback triggers in
+[`server.playback`][mopidy.testing.DummyServer.playback]. This test plays a
+track, and then makes the stream reach its end:
 
-```python
-tracks = [
-    models.Track(uri="my_scheme:track:id1", length=40000),  # Regular track
-    models.Track(uri="my_scheme:track:id2", length=None),  # No duration
-]
-uris = ["my_scheme:track:id1", "my_scheme:track:id2"]
+```python title="mopidy-soundspot/tests/test_frontend.py"
+from mopidy.models import Track
+
+
+def test_shows_the_next_track_when_the_stream_ends(server, frontend):
+    server.backend.add_tracks(
+        Track(uri="dummy:track:1", name="First", length=40000),
+        Track(uri="dummy:track:2", name="Second", length=40000),
+    ).get()
+    server.core.tracklist.add(uris=["dummy:track:1", "dummy:track:2"]).get()
+    server.core.playback.play().get()
+
+    server.playback.end_stream()
+    server.wait_for_core()
+
+    assert frontend.get_now_playing().get() == "Second"
 ```
 
-In the `setup()` method of your test class, you will then probably need to
-monkey patch looking up tracks in the library (so that it will always use the
-lists that you defined), and then populate the core's tracklist:
+When [`wait_for_core()`][mopidy.testing.DummyServer.wait_for_core] returns,
+the core events are in the inbox of the frontend. The call to the frontend
+method `get_now_playing()` goes into the same inbox, so the frontend handles the
+events before it answers.
 
-```python
-def lookup(uris):
-    result = {uri: [] for uri in uris}
-    for track in self.tracks:
-        if track.uri in result:
-            result[track.uri].append(track)
-    return result
+Calls to core and to the frontend give `pykka.Future` objects. Add `.get()` to
+get the value. See the [Pykka docs](https://pykka.readthedocs.io/) for more
+about actors and proxies.
 
-
-self.core.library.lookup = lookup
-self.tl_tracks = self.core.tracklist.add(uris=self.uris).get()
-```
-
-With all of that done you should finally be ready to instantiate your frontend:
-
-```python
-self.frontend = frontend.MyFrontend.start(config(), self.core).proxy()
-```
-
-Keep in mind that the normal core and frontend methods will usually return
-`pykka.ThreadingFuture` objects, so you will need to add `.get()` at
-the end of most method calls in order to get to the actual return values.
+The [Testing API](../reference/testing.md) has the other playback triggers and
+the data that you can add to the dummy backend.
 
 ### Triggering events
 
-There may be test case scenarios that require simulating certain event triggers
-that your extension's actors can listen for and respond on. An example for
-patching the listener to store these events, and then play them back for your
-actor, may look something like this:
+A frontend gets events from core, and possibly from other actors. Use the
+method that agrees with the event:
+
+- For an event that comes from playback, for example the end of a stream, use
+  the playback triggers in [`server.playback`][mopidy.testing.DummyServer.playback].
+- For a core event, call the core method that causes it. For example,
+  `server.core.tracklist.set_repeat(True).get()` causes the `options_changed`
+  event.
+- For an event that your extension sends, send it as your extension does. Then
+  make a call to the actor that gets the event, before you read the result.
+  [`wait_for_core()`][mopidy.testing.DummyServer.wait_for_core] does not wait
+  for events that do not go through core.
+
+Do not patch `mopidy.listener.send`. The patch stops the core events, so the
+frontend does not get them.
+
+To test one event handler with no actors, make an instance of the frontend,
+and call `on_event()` directly:
 
 ```python
-self.events = []
-self.patcher = mock.patch("mopidy.listener.send")
-self.send_mock = self.patcher.start()
+from unittest import mock
+
+from mopidy.types import PlaybackState
 
 
-def send(cls, event, **kwargs):
-    self.events.append((event, kwargs))
+def test_playback_state_changed():
+    frontend = SoundspotFrontend(config={}, core=mock.Mock())
 
+    frontend.on_event(
+        "playback_state_changed",
+        old_state=PlaybackState.STOPPED,
+        new_state=PlaybackState.PLAYING,
+    )
 
-self.send_mock.side_effect = send
+    assert frontend.state == PlaybackState.PLAYING
 ```
 
-Once all of the events have been captured, a method like
-`replay_events()` can be called at the relevant points in the code to have
-the events fire:
+### Making the backend fail
 
-```python
-def replay_events(self, my_actor, until=None):
-    while self.events:
-        if self.events[0][0] == until:
-            break
-        event, kwargs = self.events.pop(0)
-        frontend.on_event(event, **kwargs).get()
+To test how your frontend handles a backend operation that fails, make a
+subclass of [`DummyBackend`][mopidy.testing.DummyBackend], and replace one
+provider method with a mock. In this test module, the `server` fixture uses
+a backend where each save of a playlist fails. The `frontend` fixture from
+`conftest.py` uses this `server` fixture:
+
+```python title="mopidy-soundspot/tests/test_frontend_errors.py"
+from unittest import mock
+
+import pytest
+from mopidy.testing import DummyBackend, DummyServer
+
+
+class SaveFailsBackend(DummyBackend):
+    def __init__(self, config):
+        super().__init__(config)
+        self.playlists.save = mock.Mock(return_value=None)
+
+
+@pytest.fixture
+def server():
+    with DummyServer(
+        backend=SaveFailsBackend,
+        config={"soundspot": {"enabled": True}},
+    ) as server:
+        yield server
+
+
+def test_shows_an_error_when_the_playlist_save_fails(frontend):
+    frontend.save_queue_as_playlist("Party").get()
+
+    assert frontend.get_error().get() == "Could not save the playlist"
 ```
+
+Keep mocks to a minimum. A mock depends on how `DummyBackend` is built, so it
+can break when `DummyBackend` changes. To make a track fail when it plays, use
+the playback trigger
+[`fail_track()`][mopidy.testing.DummyPlayback.fail_track] instead.
 
 For further details and examples, refer to the
 [/tests](https://github.com/mopidy/mopidy/tree/main/tests)
