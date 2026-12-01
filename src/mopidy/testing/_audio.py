@@ -29,6 +29,7 @@ class DummyAudio(pykka.ThreadingActor, Audio):
         # the stream for the URI has not started.
         self._stream_pending = False
         self._tags: dict[str, list[Any]] = {}
+        self._about_to_finish_callback: Callable[[], None] | None = None
 
     @override
     def set_uri(
@@ -54,7 +55,7 @@ class DummyAudio(pykka.ThreadingActor, Audio):
         self,
         callback: Callable[[], None] | None,
     ) -> None:
-        pass
+        self._about_to_finish_callback = callback
 
     @override
     def get_position(self) -> DurationMs:
@@ -86,6 +87,30 @@ class DummyAudio(pykka.ThreadingActor, Audio):
     @override
     def get_current_tags(self) -> dict[str, list[Any]]:
         return self._tags
+
+    def begin_end_of_stream(self) -> Callable[[], None] | None:
+        """Prepare a URI change, and give the about-to-finish callback.
+
+        The caller must call the callback outside of this actor, because the
+        callback calls this actor through core and the backend.
+        """
+        self.prepare_change()
+        return self._about_to_finish_callback
+
+    def finish_end_of_stream(self) -> None:
+        """Send the events for the end of the current stream.
+
+        If the about-to-finish callback set a new URI, the next stream starts.
+        Else playback reaches the end of the stream.
+        """
+        if self._uri is None:
+            self._tags = {}
+            AudioListener.send("reached_end_of_stream")
+        else:
+            self._position = DurationMs(0)
+            self._stream_pending = False
+            AudioListener.send("position_changed", position=0)
+            AudioListener.send("stream_changed", uri=self._uri)
 
     def _change_state(self, new_state: PlaybackState) -> bool:
         if self._uri is None:
