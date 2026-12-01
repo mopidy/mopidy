@@ -13,11 +13,7 @@ from mopidy.audio._gst import GstAudio
 from mopidy.audio._gst.pipeline import GstPlaybackPipeline
 from mopidy.audio._gst.types import GstState
 from mopidy.types import PlaybackState
-from tests import dummy_audio, path_to_data_dir
-
-# We want to make sure both our real audio class and the fake one behave
-# correctly. So each test is first run against the real class, then repeated
-# against our dummy.
+from tests import path_to_data_dir
 
 
 class BaseTest:
@@ -25,8 +21,6 @@ class BaseTest:
         paths.path_to_uri(path_to_data_dir("song1.wav")),
         paths.path_to_uri(path_to_data_dir("song2.wav")),
     ]
-
-    audio_class = GstAudio
 
     def setup_method(self):
         config = {
@@ -40,37 +34,10 @@ class BaseTest:
             "proxy": {"hostname": ""},
         }
         self.song_uri = paths.path_to_uri(path_to_data_dir("song1.wav"))
-        self.audio = self.audio_class.start(config=config, mixer=None).proxy()
+        self.audio = GstAudio.start(config=config, mixer=None).proxy()
 
     def teardown_method(self):
         pykka.ActorRegistry.stop_all()
-
-    def possibly_trigger_fake_playback_error(self, uri):
-        pass
-
-    def possibly_trigger_fake_about_to_finish(self):
-        pass
-
-    def possibly_trigger_fake_source_setup(self):
-        pass
-
-
-class DummyMixin:
-    audio_class = dummy_audio.DummyAudio
-    audio: pykka.ActorProxy[dummy_audio.DummyAudio]
-
-    def possibly_trigger_fake_playback_error(self, uri):
-        self.audio.trigger_fake_playback_failure(uri)
-
-    def possibly_trigger_fake_about_to_finish(self):
-        callback = self.audio.get_about_to_finish_callback().get()
-        if callback:
-            callback()
-
-    def possibly_trigger_fake_source_setup(self):
-        callback = self.audio.get_source_setup_callback().get()
-        if callback:
-            callback()
 
 
 class TestAudio(BaseTest):
@@ -80,8 +47,6 @@ class TestAudio(BaseTest):
         assert self.audio.start_playback().get()
 
     def test_start_playback_non_existing_file(self):
-        self.possibly_trigger_fake_playback_error(self.uris[0] + "bogus")
-
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0] + "bogus")
         assert not self.audio.start_playback().get()
@@ -121,10 +86,6 @@ class TestAudio(BaseTest):
     @pytest.mark.skip(reason="Not implemented")
     def test_invalid_output_raises_error(self):
         pass  # TODO: Implement test
-
-
-class TestAudioDummy(DummyMixin, TestAudio):
-    pass
 
 
 class DummyAudioListener(pykka.ThreadingActor, audio.AudioListener):
@@ -419,7 +380,6 @@ class TestAudioEvent(BaseTest):
         self.audio.start_playback()
         self.audio.testing_gst__wait_for_state_change().get()
 
-        self.possibly_trigger_fake_about_to_finish()
         if not event.wait(timeout=1.0):
             pytest.fail("End of stream not reached within deadline")
 
@@ -439,10 +399,8 @@ class TestAudioEvent(BaseTest):
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
 
-        self.possibly_trigger_fake_about_to_finish()
         self.audio.testing_gst__wait_for_state_change().get()
 
-        self.possibly_trigger_fake_about_to_finish()
         self.audio.testing_gst__wait_for_state_change().get()
         if not event.wait(timeout=1.0):
             pytest.fail("EOS not received")
@@ -468,7 +426,6 @@ class TestAudioEvent(BaseTest):
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
 
-        self.possibly_trigger_fake_source_setup()
         self.audio.testing_gst__wait_for_state_change().get()
 
         mock_callback.assert_called_once()
@@ -484,7 +441,6 @@ class TestAudioEvent(BaseTest):
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
 
-        self.possibly_trigger_fake_about_to_finish()
         self.audio.testing_gst__wait_for_state_change().get()
 
         if not event.wait(timeout=1.0):
@@ -505,7 +461,6 @@ class TestAudioEvent(BaseTest):
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
 
-        self.possibly_trigger_fake_about_to_finish()
         self.audio.testing_gst__wait_for_state_change().get()
 
         if not event.wait(timeout=1.0):
@@ -514,10 +469,6 @@ class TestAudioEvent(BaseTest):
         assert tags[0]
 
     # TODO: test that we reset when we expect between songs
-
-
-class TestAudioDummyEvent(DummyMixin, TestAudioEvent):
-    """Exercise the TestAudioEvent against our mock audio classes."""
 
 
 @pytest.fixture
