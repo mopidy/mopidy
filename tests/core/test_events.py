@@ -1,11 +1,8 @@
-from typing import cast
-
-import pykka
 import pytest
 
-from mopidy.core import Core, CoreListener, CoreProxy
+from mopidy.core import CoreListener
 from mopidy.models import Track
-from tests import dummy_backend
+from mopidy.testing import DummyServer
 
 
 @pytest.fixture
@@ -14,24 +11,13 @@ def send(mocker):
 
 
 @pytest.fixture
-def backend():
-    backend = dummy_backend.create_proxy()
-    backend.library.dummy_library = [
-        Track(uri="dummy:a"),
-        Track(uri="dummy:b"),
-    ]
-    return backend
-
-
-@pytest.fixture
-def core(backend):
-    config = {"core": {"max_tracklist_length": 10000}}
-
-    yield cast(
-        CoreProxy,
-        Core.start(config, backends=[backend]).proxy(),
-    )
-    pykka.ActorRegistry.stop_all()
+def core():
+    with DummyServer() as server:
+        server.backend.add_tracks(
+            Track(uri="dummy:a"),
+            Track(uri="dummy:b"),
+        ).get()
+        yield server.core
 
 
 def test_forwards_backend_playlists_loaded_event_to_frontends(core, send):
