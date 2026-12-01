@@ -15,8 +15,8 @@ from mopidy.core._state_storage import (
     TracklistControllerState,
 )
 from mopidy.models import Ref, TlTrack, Track
+from mopidy.testing import DummyMixer
 from mopidy.types import DurationMs, Percentage, PlaybackState, TracklistId, Uri
-from tests import dummy_mixer
 
 
 def make_backend_mock(
@@ -180,7 +180,7 @@ def state_file(tmp_path):
 
 @pytest.fixture
 def mixer():
-    return dummy_mixer.create_proxy()
+    return DummyMixer.start(config={}).proxy()
 
 
 @pytest.fixture
