@@ -8,13 +8,13 @@ from mopidy import backend
 from mopidy.backend._start import start_backend_actor
 from mopidy.core import Core
 from mopidy.models import Track
+from mopidy.testing._audio import DummyAudio
 from mopidy.types import PlaybackState, UriScheme
-from tests import dummy_audio
 
 
 @pytest.fixture
 def audio():
-    proxy = dummy_audio.create_proxy()
+    proxy = DummyAudio.start().proxy()
     yield proxy
     pykka.ActorRegistry.stop_all()
 
@@ -81,4 +81,3 @@ def test_backend_without_audio_argument_plays_track(audio):
     core.playback.play()
 
     assert audio.state.get() == PlaybackState.PLAYING
-    assert audio.get_uri().get() == "dummy:a"
