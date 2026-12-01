@@ -1,7 +1,7 @@
 """A dummy backend for use in tests.
 
-This backend implements the backend API in the simplest way possible.  It is
-used in tests of the frontends.
+This backend implements the backend API in the simplest way possible. Only
+`test_playback.py` uses it. Other tests use `mopidy.testing`.
 """
 
 import pykka

@@ -11,7 +11,7 @@ from mopidy.core._state_storage import (
 )
 from mopidy.models import TlTrack, Track
 from mopidy.types import PlaybackState, TracklistId
-from tests import dummy_audio, dummy_backend
+from tests.core import dummy_audio, dummy_backend
 
 
 class MyTestPlaybackProvider(backend.PlaybackProvider):
