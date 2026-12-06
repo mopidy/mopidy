@@ -7,7 +7,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 try:
-    import dbus  # pyright: ignore[reportMissingImports]  # ty:ignore[unresolved-import]
+    import dbus  # pyright: ignore[reportMissingImports]  # ty:ignore[import-not-found]
 except ImportError:
     dbus = None
 

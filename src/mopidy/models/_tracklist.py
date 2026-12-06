@@ -45,5 +45,5 @@ class TlTrack(BaseModel):
     ) -> None:
         super().__init__(tlid=tlid, track=track)  # pyright: ignore[reportCallIssue]  # ty:ignore[unknown-argument]
 
-    def __iter__(self) -> Iterator[TracklistId | Track]:  # pyright: ignore[reportIncompatibleMethodOverride]  # ty:ignore[invalid-method-override]
+    def __iter__(self) -> Iterator[TracklistId | Track]:  # pyright: ignore[reportIncompatibleMethodOverride]  # ty:ignore[incompatible-method-override]
         return iter((self.tlid, self.track))

@@ -70,7 +70,7 @@ def _on_sigterm(loop: GLib.MainLoop) -> bool:
 def _use_glib_loop_for_dbus() -> None:
     try:
         # Make GLib's mainloop the event loop for python-dbus
-        import dbus.mainloop.glib  # pyright: ignore[reportMissingImports]  # ty:ignore[unresolved-import]  # noqa: PLC0415
+        import dbus.mainloop.glib  # pyright: ignore[reportMissingImports]  # ty:ignore[import-not-found]  # noqa: PLC0415
 
         dbus.mainloop.glib.threads_init()
         dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
