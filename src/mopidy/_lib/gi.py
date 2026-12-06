@@ -1,4 +1,3 @@
-# pyright: reportMissingModuleSource=false
 import logging
 import signal
 import sys
@@ -30,7 +29,7 @@ from gi.repository import GLib, GObject, Gst, GstBase, GstPbutils
 try:
     # GLib 2.88 split Unix-specific APIs into a separate typelib
     gi.require_version("GLibUnix", "2.0")
-    from gi.repository import GLibUnix  # pyright: ignore[reportAttributeAccessIssue]
+    from gi.repository import GLibUnix
 
     _unix_signal_add = GLibUnix.signal_add
 except (ValueError, ImportError, AttributeError):
@@ -70,7 +69,7 @@ def _on_sigterm(loop: GLib.MainLoop) -> bool:
 def _use_glib_loop_for_dbus() -> None:
     try:
         # Make GLib's mainloop the event loop for python-dbus
-        import dbus.mainloop.glib  # pyright: ignore[reportMissingImports]  # ty:ignore[import-not-found]  # noqa: PLC0415
+        import dbus.mainloop.glib  # ty:ignore[import-not-found]  # noqa: PLC0415
 
         dbus.mainloop.glib.threads_init()
         dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)

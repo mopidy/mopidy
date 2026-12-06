@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 def send(cls: type[Listener], event: str, **kwargs: Any) -> None:
-    listeners = pykka.ActorRegistry.get_by_class(cls)  # pyright: ignore[reportArgumentType]  # ty:ignore[invalid-argument-type]
+    listeners = pykka.ActorRegistry.get_by_class(cls)  # ty:ignore[invalid-argument-type]
     logger.debug("Sending %s to %s: %s", event, cls.__name__, kwargs)
     for listener in listeners:
         # Save time by calling methods on Pykka actor without creating a

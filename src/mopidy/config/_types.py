@@ -37,7 +37,7 @@ class Config(Mapping):
         self._data = data
 
     @overload
-    def __getitem__(self, key: Literal["core"]) -> CoreConfig: ...  # pyright: ignore[reportOverlappingOverload]
+    def __getitem__(self, key: Literal["core"]) -> CoreConfig: ...
     @overload
     def __getitem__(self, key: Literal["logging"]) -> LoggingConfig: ...
     @overload
