@@ -104,7 +104,7 @@ XDG_DIRS = get_xdg_dirs()
 def expand_path(path: bytes | str | PathLike[str]) -> pathlib.Path:
     if isinstance(path, bytes):
         path = path.decode(errors="surrogateescape")
-    path = str(pathlib.Path(path))  # pyright: ignore[reportArgumentType,reportCallIssue]
+    path = str(pathlib.Path(path))
 
     for xdg_var, xdg_dir in XDG_DIRS.items():
         path = path.replace("$" + xdg_var, str(xdg_dir))
@@ -124,8 +124,8 @@ def is_path_inside_base_dir(
     if isinstance(base_path, bytes):
         base_path = base_path.decode(errors="surrogateescape")
 
-    path = pathlib.Path(path).resolve()  # pyright: ignore[reportArgumentType]
-    base_path = pathlib.Path(base_path).resolve()  # pyright: ignore[reportArgumentType]
+    path = pathlib.Path(path).resolve()
+    base_path = pathlib.Path(base_path).resolve()
 
     if path.is_file():
         # Use dir of file for prefix comparison, so we don't accept

@@ -282,6 +282,8 @@ optional. Extensions that do not use them need no changes. (#1011, !2363,
 
 - Run the linters and type checkers on Python 3.15 in CI. (!2339)
 
+- Use only ty for type checking, and remove pyright. (!2397)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in

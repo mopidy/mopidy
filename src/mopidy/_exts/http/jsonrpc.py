@@ -288,7 +288,7 @@ class Wrapper:
             return exc.get_response(request.id)
 
     def _validate_request(self, request_dict: RequestDict) -> Request:
-        if not isinstance(request_dict, dict):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if not isinstance(request_dict, dict):
             raise InvalidRequestError(data="Request must be an object")
         if "jsonrpc" not in request_dict:
             raise InvalidRequestError(data="'jsonrpc' member must be included")
@@ -296,7 +296,7 @@ class Wrapper:
             raise InvalidRequestError(data="'jsonrpc' value must be '2.0'")
         if "method" not in request_dict:
             raise InvalidRequestError(data="'method' member must be included")
-        if not isinstance(request_dict["method"], str):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if not isinstance(request_dict["method"], str):
             raise InvalidRequestError(data="'method' must be a string")
         if "params" in request_dict and not isinstance(
             request_dict["params"], list | dict
@@ -339,7 +339,7 @@ class Wrapper:
 
     def _unwrap_result[T](self, result: pykka.Future[T] | T) -> T:
         if isinstance(result, pykka.Future):
-            return result.get()  # pyright: ignore[reportUnknownVariableType]
+            return result.get()
         return result
 
 

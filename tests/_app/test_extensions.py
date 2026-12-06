@@ -156,7 +156,7 @@ def test_load_no_config_schema(
     class ExtensionWithNoConfigSchema(DummyExtension):
         @override
         def get_config_schema(self) -> ConfigSchema:
-            return None  # pyright: ignore[reportReturnType]
+            return None
 
     entry_point.load = mocker.Mock(return_value=ExtensionWithNoConfigSchema)
 
@@ -341,7 +341,7 @@ def test_check_disabled_by_validate_environment_unexpected_error(
 
 def test_manager_set_global_twice_fails():
     # Importing the app CLI will set a global ExtensionManager instance
-    import mopidy._app.cli  # pyright: ignore[reportUnusedImport]  # noqa: F401, PLC0415
+    import mopidy._app.cli  # noqa: F401, PLC0415
 
     assert ExtensionManager.get_global() is not None
 

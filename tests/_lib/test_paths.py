@@ -54,7 +54,7 @@ def test_get_or_create_dir_create_dir_with_name_of_existing_file_throws_oserror(
 
 def test_get_or_create_dir_create_dir_with_none():
     with pytest.raises(TypeError):
-        paths.get_or_create_dir(None)  # pyright: ignore[reportArgumentType]
+        paths.get_or_create_dir(None)
 
 
 def test_get_or_create_file_creating_file(parent):
@@ -99,7 +99,7 @@ def test_get_or_create_file_create_file_with_name_of_existing_dir_throws_error(
 
 def test_get_or_create_file_create_file_with_none_filename_throws_type_error():
     with pytest.raises(TypeError):
-        paths.get_or_create_file(None)  # pyright: ignore[reportArgumentType]
+        paths.get_or_create_file(None)
 
 
 def test_get_or_create_file_create_dir_without_mkdir(parent):
