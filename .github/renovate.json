@@ -1,0 +1,19 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>mopidy/infra//renovate/base",
+    "github>mopidy/infra//renovate/linters"
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "packageRules": [
+    {
+      "description": "The Ubuntu devel workflow tests the newest ubuntu:devel image",
+      "matchFileNames": [".github/workflows/ubuntu-devel.yml"],
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["ubuntu"],
+      "pinDigests": false
+    }
+  ]
+}
