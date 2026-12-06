@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: read # Check out the repository.
     steps:
@@ -61,7 +61,7 @@ jobs:
             tox: "docs"
 
     name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # Deliberately unpinned: this is our own image, and we always want the
     # latest version of it.
     container: ghcr.io/mopidy/ci:latest # zizmor: ignore[unpinned-images]
