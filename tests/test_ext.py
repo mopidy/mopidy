@@ -9,7 +9,6 @@ class TestExtension:
         class MyExtension(ext.Extension):
             dist_name = "Mopidy-Foo"
             ext_name = "foo"
-            version = "0.1"
 
         return MyExtension()
 
@@ -18,9 +17,6 @@ class TestExtension:
 
     def test_ext_name(self, extension):
         assert extension.ext_name == "foo"
-
-    def test_version(self, extension):
-        assert extension.version == "0.1"
 
     def test_get_default_config_raises_not_implemented(self, extension):
         with pytest.raises(NotImplementedError):

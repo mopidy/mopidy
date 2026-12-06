@@ -8,6 +8,14 @@ For older releases, see:
 [Changelog 1.x](1.x.md) ·
 [Changelog 0.x](0.x.md)
 
+## v5.0.0 (UNRELEASED)
+
+### Removals
+
+- Remove the `Extension.version` attribute from the extension base class.
+  Extensions can still set the attribute for compatibility with Mopidy 4.0,
+  but Mopidy itself no longer defines or reads it. (#2378)
+
 ## v4.1.0 (UNRELEASED)
 
 Mopidy 4.1 adds a media API, which reads media and playlist documents without

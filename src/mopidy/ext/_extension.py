@@ -31,15 +31,6 @@ class Extension:
     Example: `soundspot`
     """
 
-    version: str
-    """The extension's version.
-
-    /// warning | Deprecated
-    Deprecated since Mopidy 4.1. Mopidy reads the version from the
-    distribution that registers the extension's entry point.
-    ///
-    """
-
     def get_default_config(self) -> str:
         """The extension's default config as a text string."""
         msg = 'Add at least a config section with "enabled = true"'
