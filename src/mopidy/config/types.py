@@ -281,7 +281,7 @@ class Pair[
         optional: bool = False,
         optional_pair: bool = False,
         separator: str = "|",
-        subtypes: tuple[K, V] = (String(), String()),  # ty:ignore[invalid-parameter-default]
+        subtypes: tuple[K, V] = (String(), String()),  # ty: ignore[invalid-parameter-default]
     ) -> None:
         self._required = not optional
         self._optional_pair = optional_pair
@@ -355,7 +355,7 @@ class List[V: ConfigValue = String](ConfigValue[tuple[V, ...] | frozenset[V]]):
         self,
         optional: bool = False,
         unique: bool = False,
-        subtype: V = String(),  # noqa: B008  # ty:ignore[invalid-parameter-default]
+        subtype: V = String(),  # noqa: B008  # ty: ignore[invalid-parameter-default]
     ) -> None:
         self._required = not optional
         self._unique = unique
