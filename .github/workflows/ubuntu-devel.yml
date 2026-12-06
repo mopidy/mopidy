@@ -12,7 +12,7 @@ permissions: {}
 jobs:
   main:
     name: "Test: Python 3.14"
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
 
     # Deliberately unpinned: the container should be automatically updated
     # from time to time.
