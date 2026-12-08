@@ -1,9 +1,5 @@
-from pathlib import Path
-from unittest import mock
-
 import pytest
 import tornado.httpclient
-import tornado.web
 import tornado.websocket
 
 from mopidy._exts.http import handlers
@@ -11,24 +7,16 @@ from mopidy._lib.version import get_version
 
 
 @pytest.fixture
-def static_server(tornado_server):
-    app = tornado.web.Application(
-        [
-            (
-                r"/(.*)",
-                handlers.StaticFileHandler,
-                {
-                    "path": Path(__file__).parent,
-                    "default_filename": "test_handlers.py",
-                },
-            ),
-        ],
-    )
-    return tornado_server(app)
+def static_server(http_server, tmp_path):
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    (static_dir / "index.html").write_text("<h1>Hello</h1>")
+    (static_dir / "file.txt").write_text("Hello")
+    return http_server([("http:static", {"name": "static", "path": static_dir})])
 
 
 def test_static_handler(static_server):
-    response = static_server.fetch("/test_handlers.py", method="GET")
+    response = static_server.fetch("/static/file.txt", method="GET")
 
     assert response.code == 200
     assert response.headers["X-Mopidy-Version"] == get_version()
@@ -36,7 +24,7 @@ def test_static_handler(static_server):
 
 
 def test_static_default_filename(static_server):
-    response = static_server.fetch("/", method="GET")
+    response = static_server.fetch("/static/", method="GET")
 
     assert response.code == 200
     assert response.headers["X-Mopidy-Version"] == get_version()
@@ -44,26 +32,13 @@ def test_static_default_filename(static_server):
 
 
 @pytest.fixture
-def ws_server(tornado_server):
-    app = tornado.web.Application(
-        [
-            (
-                r"/ws/?",
-                handlers.WebSocketHandler,
-                {
-                    "core": mock.Mock(),
-                    "allowed_origins": frozenset(),
-                    "csrf_protection": True,
-                },
-            ),
-        ],
-    )
-    return tornado_server(app)
+def ws_server(http_server):
+    return http_server()
 
 
 def ws_connect(server, **kwargs):
     conn_kwargs = {
-        "url": server.get_url("/ws").replace("http", "ws"),
+        "url": server.get_url("/mopidy/ws").replace("http", "ws"),
     }
     conn_kwargs.update(kwargs)
     request = tornado.httpclient.HTTPRequest(**conn_kwargs)
@@ -134,22 +109,9 @@ def test_ws_bad_origin(ws_server):
 
 
 @pytest.fixture
-def start_rpc_server(tornado_server):
+def start_rpc_server(http_server):
     def start(*, csrf_protection):
-        app = tornado.web.Application(
-            [
-                (
-                    r"/rpc",
-                    handlers.JsonRpcHandler,
-                    {
-                        "core": mock.Mock(),
-                        "allowed_origins": set(),
-                        "csrf_protection": csrf_protection,
-                    },
-                ),
-            ],
-        )
-        return tornado_server(app)
+        return http_server(csrf_protection=csrf_protection)
 
     return start
 
@@ -199,7 +161,7 @@ def get_preflight_response_headers(headers):
 def test_rpc_head(start_rpc_server, csrf_protection):
     server = start_rpc_server(csrf_protection=csrf_protection)
 
-    response = server.fetch("/rpc", method="HEAD")
+    response = server.fetch("/mopidy/rpc", method="HEAD")
 
     assert response.code == 200
     assert_extra_response_headers(response.headers)
@@ -207,7 +169,7 @@ def test_rpc_head(start_rpc_server, csrf_protection):
 
 def test_rpc_options_sets_cors_headers(rpc_server, headers):
     headers.update({"Origin": "http://localhost:6680"})
-    response = rpc_server.fetch("/rpc", method="OPTIONS", headers=headers)
+    response = rpc_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
     assert response.code == 204
     for k, v in get_preflight_response_headers(headers):
@@ -216,7 +178,7 @@ def test_rpc_options_sets_cors_headers(rpc_server, headers):
 
 def test_rpc_options_bad_origin_forbidden(rpc_server, headers):
     headers.update({"Origin": "http://foo:6680"})
-    response = rpc_server.fetch("/rpc", method="OPTIONS", headers=headers)
+    response = rpc_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
     assert response.code == 403
     assert response.reason == "Access denied for origin http://foo:6680"
@@ -225,7 +187,7 @@ def test_rpc_options_bad_origin_forbidden(rpc_server, headers):
 
 
 def test_rpc_options_no_origin_forbidden(rpc_server, headers):
-    response = rpc_server.fetch("/rpc", method="OPTIONS", headers=headers)
+    response = rpc_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
     assert response.code == 403
     assert response.reason == "Access denied for origin None"
@@ -234,7 +196,9 @@ def test_rpc_options_no_origin_forbidden(rpc_server, headers):
 
 
 def test_rpc_post_no_content_type_unsupported(rpc_server, headers):
-    response = rpc_server.fetch("/rpc", method="POST", body="hi", headers=headers)
+    response = rpc_server.fetch(
+        "/mopidy/rpc", method="POST", body="hi", headers=headers
+    )
 
     assert response.code == 415
     for k, _ in get_preflight_response_headers(headers):
@@ -243,7 +207,9 @@ def test_rpc_post_no_content_type_unsupported(rpc_server, headers):
 
 def test_rpc_post_wrong_content_type_unsupported(rpc_server, headers):
     headers.update({"Content-Type": "application/cats"})
-    response = rpc_server.fetch("/rpc", method="POST", body="hi", headers=headers)
+    response = rpc_server.fetch(
+        "/mopidy/rpc", method="POST", body="hi", headers=headers
+    )
 
     assert response.code == 415
     assert response.reason == "Content-Type must be application/json"
@@ -253,7 +219,9 @@ def test_rpc_post_wrong_content_type_unsupported(rpc_server, headers):
 
 def test_rpc_post_no_origin_ok_but_doesnt_set_cors_headers(rpc_server, headers):
     headers.update({"Content-Type": "application/json"})
-    response = rpc_server.fetch("/rpc", method="POST", body="hi", headers=headers)
+    response = rpc_server.fetch(
+        "/mopidy/rpc", method="POST", body="hi", headers=headers
+    )
 
     assert response.code == 200
     for k, _ in get_preflight_response_headers(headers):
@@ -264,7 +232,9 @@ def test_rpc_post_with_origin_ok_sets_cors_headers(rpc_server, headers):
     headers.update(
         {"Content-Type": "application/json", "Origin": "http://foobar:6680"},
     )
-    response = rpc_server.fetch("/rpc", method="POST", body="hi", headers=headers)
+    response = rpc_server.fetch(
+        "/mopidy/rpc", method="POST", body="hi", headers=headers
+    )
 
     assert response.code == 200
     assert_extra_response_headers(response.headers)
@@ -274,14 +244,16 @@ def test_rpc_post_with_origin_ok_sets_cors_headers(rpc_server, headers):
 
 
 def test_rpc_no_csrf_options_no_origin_success(rpc_server_no_csrf, headers):
-    response = rpc_server_no_csrf.fetch("/rpc", method="OPTIONS", headers=headers)
+    response = rpc_server_no_csrf.fetch(
+        "/mopidy/rpc", method="OPTIONS", headers=headers
+    )
 
     assert response.code == 204
 
 
 def test_rpc_no_csrf_post_no_content_type_ok(rpc_server_no_csrf, headers):
     response = rpc_server_no_csrf.fetch(
-        "/rpc",
+        "/mopidy/rpc",
         method="POST",
         body="hi",
         headers=headers,
