@@ -18,7 +18,7 @@ import tornado.web
 
 from mopidy import ext
 from mopidy._exts.http import actor, handlers
-from mopidy._exts.http.types import HttpApp, HttpStatic
+from mopidy._exts.http.types import HttpApp, HttpAsgi, HttpStatic
 
 
 class TornadoServer:
@@ -117,6 +117,7 @@ def http_server(
             registry.add(name, entry)
         apps = cast(list[HttpApp], registry["http:app"])
         statics = cast(list[HttpStatic], registry["http:static"])
+        asgis = cast(list[HttpAsgi], registry["http:asgi"])
         # Added last, as in Extension.setup(), so the client list sees the rest.
         apps.append(
             {
@@ -124,6 +125,7 @@ def http_server(
                 "factory": handlers.make_mopidy_app_factory(
                     apps=apps,
                     statics=statics,
+                    asgis=asgis,
                 ),
             },
         )
@@ -146,6 +148,7 @@ def http_server(
             sockets=[],
             apps=apps,
             statics=statics,
+            asgis=asgis,
         )
         return tornado_server(server.make_app())
 

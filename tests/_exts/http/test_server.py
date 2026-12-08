@@ -426,6 +426,7 @@ def test_get_secure_cookie(tmp_path):
         sockets=[],
         apps=[],
         statics=[],
+        asgis=[],
     )
 
     # first secret, generating

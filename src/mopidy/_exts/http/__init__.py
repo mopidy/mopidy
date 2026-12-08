@@ -40,10 +40,11 @@ class Extension(ext.Extension):
     def setup(self, registry: ext.Registry) -> None:
         from .actor import HttpFrontend  # noqa: PLC0415
         from .handlers import make_mopidy_app_factory  # noqa: PLC0415
-        from .types import HttpApp, HttpStatic  # noqa: PLC0415
+        from .types import HttpApp, HttpAsgi, HttpStatic  # noqa: PLC0415
 
         HttpFrontend.apps = cast(list[HttpApp], registry["http:app"])
         HttpFrontend.statics = cast(list[HttpStatic], registry["http:static"])
+        HttpFrontend.asgis = cast(list[HttpAsgi], registry["http:asgi"])
 
         registry.add("frontend", HttpFrontend)
         registry.add(
@@ -53,6 +54,7 @@ class Extension(ext.Extension):
                 "factory": make_mopidy_app_factory(
                     apps=cast(list[HttpApp], registry["http:app"]),
                     statics=cast(list[HttpStatic], registry["http:static"]),
+                    asgis=cast(list[HttpAsgi], registry["http:asgi"]),
                 ),
             },
         )
