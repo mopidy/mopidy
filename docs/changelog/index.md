@@ -132,6 +132,16 @@ optional. Extensions that do not use them need no changes. (#1011, !2363,
   `notification` event on the WebSocket. The event has the fields `source`,
   `level`, and `message`.
 
+### HTTP extension
+
+- Extensions can register an ASGI app with the new `http:asgi` registry key,
+  with the fields `name` and `factory`. The factory takes `(config, core)` and
+  returns a plain ASGI 3 app, so the app can be written with Starlette, FastAPI
+  or any other ASGI framework. The HTTP frontend serves the app at `/<name>/`,
+  on the same port as Tornado apps and static apps. ASGI apps appear on the
+  web client list, and `default_app` can name one. WebSockets and lifespan
+  events are not supported yet. Starlette is a new dependency. (#2314, !2405)
+
 ### Deprecations
 
 - Deprecate `mopidy.audio.scan.Scanner`, and the tag helpers

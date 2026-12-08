@@ -22,6 +22,7 @@ dependencies = [
     "pygobject >= 3.50",
     "pykka >= 4.1",
     "rich >= 13.9",
+    "starlette >= 0.46.1",
     "tornado >= 6.4.2",
 ]
 

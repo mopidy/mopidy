@@ -19,14 +19,14 @@ from pydantic import TypeAdapter
 from mopidy import exceptions, zeroconf
 from mopidy.core import CoreEvent, CoreEventData, CoreListener
 
-from . import Extension, handlers, network
+from . import Extension, asgi, handlers, network
 from .types import HttpConfig, RequestRule
 
 if TYPE_CHECKING:
     from mopidy.config import Config
     from mopidy.core import CoreProxy
 
-    from .types import HttpApp, HttpStatic
+    from .types import HttpApp, HttpAsgi, HttpStatic
 
 
 logger = logging.getLogger(__name__)
@@ -37,6 +37,7 @@ CoreEventTypeAdapter = TypeAdapter(dict[str, CoreEventData])
 
 class HttpFrontend(pykka.ThreadingActor, CoreListener):
     apps: ClassVar[list[HttpApp]] = []
+    asgis: ClassVar[list[HttpAsgi]] = []
     statics: ClassVar[list[HttpStatic]] = []
 
     def __init__(self, config: Config, core: CoreProxy) -> None:
@@ -58,6 +59,7 @@ class HttpFrontend(pykka.ThreadingActor, CoreListener):
                 sockets=sockets,
                 apps=self.apps,
                 statics=self.statics,
+                asgis=self.asgis,
             )
         except OSError as exc:
             msg = "HTTP server startup failed."
@@ -120,13 +122,15 @@ def on_event(
 class HttpServer(threading.Thread):
     name = "HttpServer"
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
+        *,
         config: Config,
         core: CoreProxy,
         sockets: list[socket.socket],
         apps: list[HttpApp],
         statics: list[HttpStatic],
+        asgis: list[HttpAsgi],
     ) -> None:
         super().__init__()
 
@@ -135,6 +139,7 @@ class HttpServer(threading.Thread):
         self.sockets = sockets
         self.apps = apps
         self.statics = statics
+        self.asgis = asgis
 
         self.app = None
         self.server = None
@@ -145,10 +150,7 @@ class HttpServer(threading.Thread):
         # we must explicitly create an asyncio loop for the current thread.
         asyncio.set_event_loop(asyncio.new_event_loop())
 
-        self.app = tornado.web.Application(
-            self._get_request_handlers(),
-            cookie_secret=self._get_cookie_secret(),
-        )
+        self.app = self.make_app()
         self.server = tornado.httpserver.HTTPServer(self.app)
         self.server.add_sockets(self.sockets)
 
@@ -156,6 +158,12 @@ class HttpServer(threading.Thread):
         self.io_loop.start()
 
         logger.debug("Stopped HTTP server")
+
+    def make_app(self) -> tornado.web.Application:
+        return tornado.web.Application(
+            self._get_request_handlers(),
+            cookie_secret=self._get_cookie_secret(),
+        )
 
     def stop(self) -> None:
         logger.debug("Stopping HTTP server")
@@ -165,6 +173,7 @@ class HttpServer(threading.Thread):
     def _get_request_handlers(self) -> list[RequestRule]:
         request_handlers = []
         request_handlers.extend(self._get_app_request_handlers())
+        request_handlers.extend(self._get_asgi_request_handlers())
         request_handlers.extend(self._get_static_request_handlers())
         request_handlers.extend(self._get_default_request_handlers())
 
@@ -196,6 +205,20 @@ class HttpServer(threading.Thread):
             logger.debug("Loaded HTTP extension: %s", app["name"])
         return result
 
+    def _get_asgi_request_handlers(self) -> list[RequestRule]:
+        result = list[RequestRule]()
+        for app in self.asgis:
+            try:
+                asgi_app = app["factory"](self.config, self.core)
+            except Exception:
+                logger.exception("Loading %s failed.", app["name"])
+                continue
+
+            result.append((f"/{app['name']}", handlers.AddSlashHandler))
+            result.append(asgi.make_rule(app["name"], asgi_app))
+            logger.debug("Loaded ASGI HTTP extension: %s", app["name"])
+        return result
+
     def _get_static_request_handlers(self) -> list[RequestRule]:
         result = list[RequestRule]()
         for static in self.statics:
@@ -211,7 +234,7 @@ class HttpServer(threading.Thread):
         return result
 
     def _get_default_request_handlers(self) -> list[RequestRule]:
-        sites = [app["name"] for app in self.apps + self.statics]
+        sites = [app["name"] for app in [*self.apps, *self.asgis, *self.statics]]
 
         http_config = cast(HttpConfig, self.config[Extension.ext_name])
         default_app = http_config["default_app"]

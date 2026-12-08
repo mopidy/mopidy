@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from mopidy.config import Config
     from mopidy.core import CoreProxy
 
-    from .types import HttpApp, HttpStatic, RequestRule
+    from .types import HttpApp, HttpAsgi, HttpStatic, RequestRule
 
 
 logger = logging.getLogger(__name__)
@@ -35,6 +35,7 @@ def make_mopidy_app_factory(
     *,
     apps: list[HttpApp],
     statics: list[HttpStatic],
+    asgis: list[HttpAsgi],
 ) -> Callable[[Config, CoreProxy], list[RequestRule]]:
     def mopidy_app_factory(config: Config, core: CoreProxy) -> list[RequestRule]:
         http_config = cast(HttpConfig, config["http"])
@@ -73,6 +74,7 @@ def make_mopidy_app_factory(
                 {
                     "apps": apps,
                     "statics": statics,
+                    "asgis": asgis,
                 },
             ),
         ]
@@ -298,9 +300,15 @@ class JsonRpcHandler(tornado.web.RequestHandler):
 
 
 class ClientListHandler(tornado.web.RequestHandler):
-    def initialize(self, apps: list[HttpApp], statics: list[HttpStatic]) -> None:
+    def initialize(
+        self,
+        apps: list[HttpApp],
+        statics: list[HttpStatic],
+        asgis: list[HttpAsgi],
+    ) -> None:
         self.apps = apps
         self.statics = statics
+        self.asgis = asgis
 
     def get_template_path(self) -> str:
         return str(Path(__file__).parent)
@@ -308,11 +316,7 @@ class ClientListHandler(tornado.web.RequestHandler):
     def get(self) -> Awaitable[None] | None:
         set_mopidy_headers(self)
 
-        names = set()
-        for app in self.apps:
-            names.add(app["name"])
-        for static in self.statics:
-            names.add(static["name"])
+        names = {app["name"] for app in [*self.apps, *self.asgis, *self.statics]}
         names.discard("mopidy")
 
         self.render("data/clients.html", apps=sorted(names))
