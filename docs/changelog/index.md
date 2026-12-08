@@ -140,7 +140,7 @@ optional. Extensions that do not use them need no changes. (#1011, !2363,
   or any other ASGI framework. The HTTP frontend serves the app at `/<name>/`,
   on the same port as Tornado apps and static apps. ASGI apps appear on the
   web client list, and `default_app` can name one. WebSockets and lifespan
-  events are not supported yet. Starlette is a new dependency. (#2314)
+  events are not supported yet. Starlette is a new dependency. (#2314, !2405)
 
 ### Deprecations
 
