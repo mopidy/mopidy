@@ -381,6 +381,18 @@ def test_convert_tags_to_track_sortname(check, track_tags, track):
     check(track.replace(artists=[artist]))
 
 
+def test_convert_tags_to_track_gstreamer_sortnames(check, track_tags, track):
+    track_tags["artist-sortname"] = ["Artist, The"]
+    track_tags["album-artist-sortname"] = ["Album Artist, The"]
+    artist = next(iter(track.artists)).replace(sortname="Artist, The")
+    album_artist = next(iter(track.album.artists)).replace(sortname="Album Artist, The")
+    check(
+        track.replace(
+            artists=[artist], album=track.album.replace(artists=[album_artist])
+        )
+    )
+
+
 def test_convert_tags_to_track_missing_sortname(check, track_tags, track):
     del track_tags["musicbrainz-sortname"]
     artist = Artist(
