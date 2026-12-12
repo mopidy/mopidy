@@ -806,7 +806,7 @@ def test_get_image_data_routes_to_backend_owning_uri(core, library1, library2):
     library1.get_image_data.assert_called_once_with(
         uri="dummy1:track",
         image_uri="/local/abc.png",
-        max_size=_library.LibraryController.MAX_IMAGE_SIZE,
+        max_size=_library._MAX_IMAGE_SIZE,
     )
     library2.get_images.assert_not_called()
     library2.get_image_data.assert_not_called()
@@ -939,7 +939,7 @@ def test_get_image_data_bad_backend_returns_too_large_image(
     mock_backend_core, library_with_image, logger
 ):
     library_with_image.get_image_data.return_value.get.return_value = ImageData(
-        data=b"x" * (_library.LibraryController.MAX_IMAGE_SIZE + 1),
+        data=b"x" * (_library._MAX_IMAGE_SIZE + 1),
     )
     assert (
         mock_backend_core.library.get_image_data(
@@ -953,7 +953,7 @@ def test_get_image_data_bad_backend_returns_too_large_image(
 def test_get_image_data_accepts_image_of_max_size(
     mock_backend_core, library_with_image
 ):
-    image_data = ImageData(data=b"x" * _library.LibraryController.MAX_IMAGE_SIZE)
+    image_data = ImageData(data=b"x" * _library._MAX_IMAGE_SIZE)
     library_with_image.get_image_data.return_value.get.return_value = image_data
     assert (
         mock_backend_core.library.get_image_data(

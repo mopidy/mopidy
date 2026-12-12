@@ -132,9 +132,8 @@ Changes to core affect all users, and the events that frontends and clients get.
   that [`get_images()`][mopidy.core.LibraryController.get_images] gives for it.
   [`ImageData`][mopidy.models.ImageData] model has the bytes
   of the image and its MIME type. In JSON, such as with Mopidy-HTTP's JSON-RPC
-  API, the bytes are base64 encoded. Images larger than
-  [`MAX_IMAGE_SIZE`][mopidy.core.LibraryController.MAX_IMAGE_SIZE], 16 MiB, are
-  not returned.
+  API, the bytes are base64 encoded. Images larger than 16 MiB are not
+  returned.
 
 - Backends can implement
   [`LibraryProvider.get_image_data()`][mopidy.backend.LibraryProvider.get_image_data]

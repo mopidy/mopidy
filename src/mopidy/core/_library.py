@@ -7,7 +7,7 @@ import operator
 import urllib.parse
 import warnings
 from collections.abc import Generator, Iterable, Mapping
-from typing import TYPE_CHECKING, Any, ClassVar, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from pykka.typing import proxy_method
 
@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from ._actor import Backends, Core
 
 logger = logging.getLogger(__name__)
+
+_MAX_IMAGE_SIZE = 16 * 1024 * 1024
 
 
 @contextlib.contextmanager
@@ -48,9 +50,6 @@ def _backend_error_handling(
 
 class LibraryController:
     """Manages browsing and searching for music."""
-
-    MAX_IMAGE_SIZE: ClassVar[int] = 16 * 1024 * 1024
-    """The maximum size in bytes of an image returned by [get_image_data][]."""
 
     def __init__(self, backends: Backends, core: Core) -> None:
         self.backends = backends
@@ -220,7 +219,7 @@ class LibraryController:
         image.
 
         Returns the image, or `None` if the image is unknown, the backend
-        can't read it, or it is larger than [MAX_IMAGE_SIZE][] bytes.
+        can't read it, or it is larger than 16 MiB.
 
         Args:
             uri: The track, album, or other URI the image belongs to.
@@ -244,15 +243,15 @@ class LibraryController:
             result = backend.library.get_image_data(
                 uri=uri,
                 image_uri=image_uri,
-                max_size=self.MAX_IMAGE_SIZE,
+                max_size=_MAX_IMAGE_SIZE,
             ).get()
             if result is None:
                 return None
             validation.check_instance(result, ImageData)
-            if len(result.data) > self.MAX_IMAGE_SIZE:
+            if len(result.data) > _MAX_IMAGE_SIZE:
                 msg = (
                     f"Image {image_uri!r} is {len(result.data)} bytes, "
-                    f"which is more than {self.MAX_IMAGE_SIZE} bytes"
+                    f"which is more than {_MAX_IMAGE_SIZE} bytes"
                 )
                 raise exceptions.ValidationError(msg)
             return result
