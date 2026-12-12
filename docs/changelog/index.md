@@ -242,8 +242,8 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   backend class, more backends, and an option to start with no mixer. (!2408)
 
 - [`DummyBackend`][mopidy.testing.DummyBackend] gives the tracks, playlists,
-  images, browse results, search results and distinct values that the test
-  adds. (!2408)
+  images, image data, browse results, search results and distinct values that
+  the test adds. (!2408, !2390)
 
 - The playback triggers in [`DummyPlayback`][mopidy.testing.DummyPlayback] make
   the current stream end, make a track fail when it plays, and set the stream
