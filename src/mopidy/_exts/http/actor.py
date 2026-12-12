@@ -145,10 +145,7 @@ class HttpServer(threading.Thread):
         # we must explicitly create an asyncio loop for the current thread.
         asyncio.set_event_loop(asyncio.new_event_loop())
 
-        self.app = tornado.web.Application(
-            self._get_request_handlers(),
-            cookie_secret=self._get_cookie_secret(),
-        )
+        self.app = self.make_app()
         self.server = tornado.httpserver.HTTPServer(self.app)
         self.server.add_sockets(self.sockets)
 
@@ -156,6 +153,12 @@ class HttpServer(threading.Thread):
         self.io_loop.start()
 
         logger.debug("Stopped HTTP server")
+
+    def make_app(self) -> tornado.web.Application:
+        return tornado.web.Application(
+            self._get_request_handlers(),
+            cookie_secret=self._get_cookie_secret(),
+        )
 
     def stop(self) -> None:
         logger.debug("Stopping HTTP server")
