@@ -142,22 +142,22 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
 - [`DummyServer`][mopidy.testing.DummyServer] is a context manager that starts
   core with a dummy backend, dummy playback and a dummy mixer. Exit stops all
   actors, also when the test fails. It takes a partial config, your own
-  backend class, more backends, and an option to start with no mixer.
+  backend class, more backends, and an option to start with no mixer. (!2408)
 
 - [`DummyBackend`][mopidy.testing.DummyBackend] gives the tracks, playlists,
   images, browse results, search results and distinct values that the test
-  adds.
+  adds. (!2408)
 
 - The playback triggers in [`DummyPlayback`][mopidy.testing.DummyPlayback] make
   the current stream end, make a track fail when it plays, and set the stream
-  title.
+  title. (!2408)
 
 - [`wait_for_core()`][mopidy.testing.DummyServer.wait_for_core] waits until
   core has handled its messages, and its events are in the inbox of each
-  listener.
+  listener. (!2408)
 
 - [`DummyMixer`][mopidy.testing.DummyMixer] starts with an unknown volume and
-  mute state, and sends the mixer events when they change.
+  mute state, and sends the mixer events when they change. (!2408)
 
 ### Deprecations
 
