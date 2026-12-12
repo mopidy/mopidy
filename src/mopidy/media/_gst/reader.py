@@ -6,7 +6,7 @@ import time
 from typing import TYPE_CHECKING, override
 
 from mopidy._lib.gi import Gst
-from mopidy.media import EmbeddedImage, MediaInfo, MediaReaderError
+from mopidy.media import MediaInfo, MediaReaderError
 from mopidy.media._api import MediaInfoReader
 from mopidy.media._gst.pipeline import GstReaderPipeline
 from mopidy.media._gst.tags import convert_tags_to_track
@@ -19,6 +19,7 @@ from mopidy.media._gst.types import (
     GstStreamFound,
     GstTag,
 )
+from mopidy.models import ImageData
 from mopidy.types import DurationMs
 
 if TYPE_CHECKING:
@@ -193,10 +194,10 @@ class GstRead:
     def _convert_tags(self, tags: GstTags) -> Track:
         return convert_tags_to_track(tags, uri=self._uri, length=self._duration)
 
-    def _images(self) -> tuple[EmbeddedImage, ...]:
+    def _images(self) -> tuple[ImageData, ...]:
         """Get the images that are embedded in the tags."""
         return tuple(
-            EmbeddedImage(data=value)
+            ImageData(data=value)
             for tag in (Gst.TAG_IMAGE, Gst.TAG_PREVIEW_IMAGE)
             for value in self._tags.get(tag, [])
             if isinstance(value, bytes)
