@@ -28,7 +28,7 @@ def test_audio_argument_warns_at_caller():
 def test_method_without_audio_actor_raises_runtime_error(method, args):
     provider = backend.PlaybackProvider(backend=None)  # ty: ignore[invalid-argument-type]
 
-    with pytest.raises(RuntimeError, match="No audio actor"):
+    with pytest.raises(RuntimeError, match="DummyServer"):
         getattr(provider, method)(*args)
 
 

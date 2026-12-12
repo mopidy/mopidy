@@ -3,11 +3,10 @@ from unittest import mock
 import pytest
 
 from mopidy import backend
-from tests import dummy_backend
 
 
 def test_library_default_get_images_impl():
-    library = dummy_backend.DummyLibraryProvider(backend=None)
+    library = backend.LibraryProvider(backend=None)
 
     assert library.get_images(["trackuri"]) == {}
 

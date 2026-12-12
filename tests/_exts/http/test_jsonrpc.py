@@ -1,9 +1,8 @@
 import json
 from collections.abc import Iterator
-from typing import Any, Never, cast
+from typing import Any, Never
 from unittest import mock
 
-import pykka
 import pytest
 
 from mopidy import models
@@ -16,7 +15,7 @@ from mopidy.core import (
     PlaylistsController,
     TracklistController,
 )
-from tests import dummy_backend
+from mopidy.testing import DummyServer
 
 
 class Calculator:
@@ -66,25 +65,14 @@ class Calculator:
 
 
 @pytest.fixture
-def backend() -> pykka.ActorProxy[dummy_backend.DummyBackend]:
-    return dummy_backend.create_proxy()
-
-
-@pytest.fixture
 def calc() -> Calculator:
     return Calculator()
 
 
 @pytest.fixture
-def core(backend: pykka.ActorProxy[dummy_backend.DummyBackend]) -> Iterator[CoreProxy]:
-    yield cast(
-        CoreProxy,
-        Core.start(
-            config={},
-            backends=[backend],
-        ).proxy(),
-    )
-    pykka.ActorRegistry.stop_all()
+def core() -> Iterator[CoreProxy]:
+    with DummyServer() as server:
+        yield server.core
 
 
 @pytest.fixture

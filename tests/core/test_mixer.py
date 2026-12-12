@@ -5,7 +5,7 @@ import pytest
 
 from mopidy import core, mixer
 from mopidy.core._state_storage import MixerControllerState
-from tests import dummy_mixer
+from mopidy.testing import DummyMixer
 
 
 @pytest.fixture
@@ -84,7 +84,7 @@ def send(mocker):
 
 @pytest.fixture
 def mixer_proxy():
-    yield dummy_mixer.create_proxy()
+    yield DummyMixer.start(config={}).proxy()
     pykka.ActorRegistry.stop_all()
 
 

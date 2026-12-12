@@ -1,7 +1,7 @@
 """A dummy audio actor for use in tests.
 
-This class implements the audio API in the simplest way possible. It is used in
-tests of the core and backends.
+This class implements the audio API in the simplest way possible. Only
+`test_playback.py` uses it. Other tests use `mopidy.testing`.
 """
 
 from typing import TYPE_CHECKING, cast, override

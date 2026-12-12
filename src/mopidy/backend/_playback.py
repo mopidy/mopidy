@@ -72,7 +72,10 @@ class PlaybackProvider:
 
     def _get_audio(self) -> AudioProxy:
         if self._audio is None:
-            msg = "No audio actor is available to the playback provider."
+            msg = (
+                "No audio actor is available to the playback provider. "
+                "Tests that drive playback must use mopidy.testing.DummyServer."
+            )
             raise RuntimeError(msg)
         return self._audio
 
