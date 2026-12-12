@@ -1,7 +1,7 @@
 import logging
 from unittest import mock
 
-from mopidy.models import Image, Playlist, Ref, SearchResult, Track
+from mopidy.models import Image, ImageData, Playlist, Ref, SearchResult, Track
 from mopidy.testing import DummyBackend, DummyServer
 from tests.testing import TRACK_A
 
@@ -46,6 +46,34 @@ def test_set_images(server):
     assert server.core.library.get_images(["dummy:a"]).get() == {
         "dummy:a": tuple(images)
     }
+
+
+def test_set_image_data(server):
+    image_data = ImageData(data=b"\x89PNG")
+    server.backend.set_images(
+        uri="dummy:a", images=[Image(uri="http://example.com/a.png")]
+    ).get()
+    server.backend.set_image_data(
+        image_uri="http://example.com/a.png", image_data=image_data
+    ).get()
+
+    result = server.core.library.get_image_data(
+        uri="dummy:a", image_uri="http://example.com/a.png"
+    ).get()
+
+    assert result == image_data
+
+
+def test_image_data_with_no_result_is_none(server):
+    server.backend.set_images(
+        uri="dummy:a", images=[Image(uri="http://example.com/a.png")]
+    ).get()
+
+    result = server.core.library.get_image_data(
+        uri="dummy:a", image_uri="http://example.com/a.png"
+    ).get()
+
+    assert result is None
 
 
 def test_images_with_no_result_are_empty_and_log_no_warning(server, caplog):

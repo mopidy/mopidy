@@ -245,6 +245,10 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   images, browse results, search results and distinct values that the test
   adds. (!2408)
 
+- [`DummyBackend.set_image_data()`][mopidy.testing.DummyBackend.set_image_data]
+  sets the content of an image, which core gives from
+  [`get_image_data()`][mopidy.core.LibraryController.get_image_data]. (!2390)
+
 - The playback triggers in [`DummyPlayback`][mopidy.testing.DummyPlayback] make
   the current stream end, make a track fail when it plays, and set the stream
   title. (!2408)

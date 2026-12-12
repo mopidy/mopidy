@@ -821,3 +821,33 @@ def test_inspector_can_describe_a_bunch_of_large_classes() -> None:
     assert [p.name for p in methods["core.tracklist.eot_track"].params] == [
         "tl_track",
     ]
+
+
+def test_core_library_get_image_data_returns_base64_data() -> None:
+    image_data = models.ImageData(data=bytes(range(256)))
+
+    with DummyServer() as server:
+        server.backend.set_images(
+            uri="dummy:a", images=[models.Image(uri="/local/a.png")]
+        ).get()
+        server.backend.set_image_data(
+            image_uri="/local/a.png", image_data=image_data
+        ).get()
+        wrapper = jsonrpc.Wrapper(objects={"core.library": server.core.library})
+
+        response = wrapper.handle_json(
+            json.dumps(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "core.library.get_image_data",
+                    "params": {"uri": "dummy:a", "image_uri": "/local/a.png"},
+                }
+            )
+        )
+
+    assert response is not None
+    result = json.loads(response)["result"]
+    assert result["__model__"] == "ImageData"
+    assert result["data"][:10] == "AAECAwQFBg"
+    assert models.ImageData.model_validate(result) == image_data
