@@ -67,8 +67,9 @@ class LibraryProvider:
 
     def get_image_data(
         self,
+        *,
         uri: Uri,
-        image_uri: str,
+        image_uri: Uri,
         max_size: int,
     ) -> ImageData | None:
         """See [mopidy.core.LibraryController.get_image_data][].

@@ -208,7 +208,7 @@ class LibraryController:
                     results[uri] += tuple(images)
         return results
 
-    def get_image_data(self, uri: Uri, image_uri: str) -> ImageData | None:
+    def get_image_data(self, *, uri: Uri, image_uri: Uri) -> ImageData | None:
         """Get the content of one of the images for the given URI.
 
         Use [get_images][] to find the images for a URI, pick one, and then
@@ -242,8 +242,8 @@ class LibraryController:
 
         with _backend_error_handling(backend):
             result = backend.library.get_image_data(
-                uri,
-                image_uri,
+                uri=uri,
+                image_uri=image_uri,
                 max_size=self.MAX_IMAGE_SIZE,
             ).get()
             if result is None:
@@ -259,7 +259,7 @@ class LibraryController:
 
         return None
 
-    def _get_image_uris(self, *, backend: BackendProxy, uri: Uri) -> set[str]:
+    def _get_image_uris(self, *, backend: BackendProxy, uri: Uri) -> set[Uri]:
         with _backend_error_handling(backend):
             result = backend.library.get_images([uri]).get()
             if result is None:

@@ -14,7 +14,9 @@ def test_library_default_get_images_impl():
 def test_library_default_get_image_data_impl():
     library = backend.LibraryProvider(backend=None)
 
-    assert library.get_image_data("trackuri", "imageuri", max_size=1) is None
+    assert (
+        library.get_image_data(uri="trackuri", image_uri="imageuri", max_size=1) is None
+    )
 
 
 def test_library_lookup_many_falls_back():
