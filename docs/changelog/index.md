@@ -161,6 +161,32 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
 
 ### Deprecations
 
+After these deprecations, extensions use no part of `mopidy.audio`. An import
+of a deprecated name from `mopidy.audio` gives a `DeprecationWarning`, and the
+names will be removed from `mopidy.audio` in Mopidy 5.0.
+
+#### All extensions
+
+- Deprecate the `Extension.version` class attribute. Mopidy now gets the version
+  from the distribution that registers the extension's entry point, and no
+  longer reads the attribute. (!2298)
+
+- Deprecate `mopidy.__version__`. Mopidy no longer uses it itself, and reading
+  it gives a `DeprecationWarning`. Use `importlib.metadata.version("mopidy")`
+  instead. (!2298, !2376)
+
+#### Backends
+
+- Deprecate the `audio` argument of [`Backend`][mopidy.backend.Backend] and
+  [`PlaybackProvider`][mopidy.backend.PlaybackProvider]. Mopidy gives `audio` to
+  a backend only if the backend's `__init__()` has an `audio` parameter, and
+  then gives a `DeprecationWarning`. A `PlaybackProvider` that gets `audio`
+  gives a `DeprecationWarning`. The `audio` argument will be removed in Mopidy
+  5.0. (!2395)
+
+- Deprecate [`AudioProxy`][mopidy.audio.AudioProxy] in `mopidy.audio`. A
+  backend with no `audio` argument has no use for it. (!2409)
+
 - Deprecate `mopidy.audio.scan.Scanner`, and the tag helpers
   `repr_tags()`, `convert_taglist()` and `convert_tags_to_track()` in
   `mopidy.audio.tags`. Use
@@ -171,34 +197,14 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   API. Catch [`MediaReaderError`][mopidy.media.MediaReaderError] instead. The
   deprecated API will be removed in Mopidy 5.0. (#2326, !2337)
 
-- Deprecate [`AudioListener`][mopidy.audio.AudioListener] and
-  [`supported_uri_schemes()`][mopidy.audio.supported_uri_schemes] in
-  `mopidy.audio`. An import of these names from `mopidy.audio` gives a
-  `DeprecationWarning`. Frontends get the playback events from
-  [`CoreListener`][mopidy.core.CoreListener]. The names will be removed from
-  `mopidy.audio` in Mopidy 5.0. (!2409)
+- Deprecate [`supported_uri_schemes()`][mopidy.audio.supported_uri_schemes] in
+  `mopidy.audio`. (!2409)
 
-- Deprecate the `audio` argument of [`Backend`][mopidy.backend.Backend] and
-  [`PlaybackProvider`][mopidy.backend.PlaybackProvider]. Mopidy gives `audio` to
-  a backend only if the backend's `__init__()` has an `audio` parameter, and
-  then gives a `DeprecationWarning`. A `PlaybackProvider` that gets `audio`
-  gives a `DeprecationWarning`. The `audio` argument will be removed in Mopidy
-  5.0. (!2395)
+#### Frontends and clients
 
-- Deprecate [`Audio`][mopidy.audio.Audio] and
-  [`AudioProxy`][mopidy.audio.AudioProxy] in `mopidy.audio`. An import of these
-  names from `mopidy.audio` gives a `DeprecationWarning`. A backend with no
-  `audio` argument has no use for `AudioProxy`. Tests that drive core with a
-  dummy audio layer use [`DummyServer`][mopidy.testing.DummyServer]. The names
-  will be removed from `mopidy.audio` in Mopidy 5.0. (!2409)
-
-- Deprecate the `Extension.version` class attribute. Mopidy now gets the version
-  from the distribution that registers the extension's entry point, and no
-  longer reads the attribute. (!2298)
-
-- Deprecate `mopidy.__version__`. Mopidy no longer uses it itself, and reading
-  it gives a `DeprecationWarning`. Use `importlib.metadata.version("mopidy")`
-  instead. (!2298, !2376)
+- Deprecate [`AudioListener`][mopidy.audio.AudioListener] in `mopidy.audio`.
+  Frontends get the playback events from
+  [`CoreListener`][mopidy.core.CoreListener]. (!2409)
 
 - Deprecate [`PlaybackController.set_state()`][mopidy.core.PlaybackController.set_state].
   Use [`play()`][mopidy.core.PlaybackController.play],
@@ -210,6 +216,12 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   stops the pipeline and releases the output device. Before, it changed only
   the playback state. Calls that do not match a playback command change
   nothing. The method will be removed in Mopidy 5.0. (!2355)
+
+#### Tests
+
+- Deprecate [`Audio`][mopidy.audio.Audio] in `mopidy.audio`. Tests that drive
+  core with a dummy audio layer use
+  [`DummyServer`][mopidy.testing.DummyServer]. (!2409)
 
 ### Core
 
