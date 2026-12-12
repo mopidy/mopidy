@@ -2,16 +2,9 @@ from typing import Self
 
 import pydantic
 
-from mopidy.models import Track
+from mopidy.models import ImageData, Track
 from mopidy.models._base import BaseModel
 from mopidy.types import Uri
-
-
-class EmbeddedImage(BaseModel):
-    """An image that is embedded in media, such as cover art."""
-
-    data: bytes
-    """The image data."""
 
 
 class MediaInfo(BaseModel):
@@ -33,7 +26,7 @@ class MediaInfo(BaseModel):
     seekable: bool
     """If the media allows seeking."""
 
-    images: tuple[EmbeddedImage, ...] = ()
+    images: tuple[ImageData, ...] = ()
     """The images that are embedded in the media."""
 
 

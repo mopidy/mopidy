@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from mopidy.config import Config
-    from mopidy.models import Image, Track
+    from mopidy.models import Image, ImageData, Track
     from mopidy.types import DistinctField, Query, QueryValue, SearchField
 
     type _QueryKey = tuple[tuple[SearchField, tuple[QueryValue, ...]], ...]
@@ -63,6 +63,14 @@ class DummyBackend(pykka.ThreadingActor, backend.Backend):
         """Set the images for `uri`."""
         self._library.images[uri] = list(images)
 
+    def set_image_data(self, *, image_uri: Uri, image_data: ImageData) -> None:
+        """Set the content of the image at `image_uri`.
+
+        Core gives the content only if `image_uri` is one of the images that
+        [set_images()][mopidy.testing.DummyBackend.set_images] set for the URI.
+        """
+        self._library.image_data[image_uri] = image_data
+
     def set_browse_result(self, *, uri: Uri, refs: Iterable[Ref]) -> None:
         """Set the result of a browse of `uri`."""
         self._library.browse_results[uri] = list(refs)
@@ -110,6 +118,7 @@ class DummyBackendProxy(backend.BackendProxy):
     add_playlists = proxy_method(DummyBackend.add_playlists)
     set_browse_result = proxy_method(DummyBackend.set_browse_result)
     set_images = proxy_method(DummyBackend.set_images)
+    set_image_data = proxy_method(DummyBackend.set_image_data)
     set_search_result = proxy_method(DummyBackend.set_search_result)
     set_distinct_result = proxy_method(DummyBackend.set_distinct_result)
 
@@ -121,6 +130,7 @@ class _DummyLibraryProvider(backend.LibraryProvider):
         self.tracks: dict[Uri, Track] = {}
         self.browse_results: dict[Uri, list[Ref]] = {}
         self.images: dict[Uri, list[Image]] = {}
+        self.image_data: dict[Uri, ImageData] = {}
         self.search_results: dict[_SearchKey, SearchResult] = {}
         self.distinct_results: dict[_DistinctKey, set[str]] = {}
 
@@ -146,6 +156,16 @@ class _DummyLibraryProvider(backend.LibraryProvider):
     @override
     def get_images(self, uris: Iterable[Uri]) -> dict[Uri, list[Image]]:
         return {uri: self.images.get(uri, []) for uri in uris}
+
+    @override
+    def get_image_data(
+        self,
+        *,
+        uri: Uri,
+        image_uri: Uri,
+        max_size: int,
+    ) -> ImageData | None:
+        return self.image_data.get(image_uri)
 
     @override
     def lookup_many(self, uris: Iterable[Uri]) -> dict[Uri, list[Track]]:
