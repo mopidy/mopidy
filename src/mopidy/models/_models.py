@@ -43,9 +43,6 @@ class ImageData(BaseModel):
     data: bytes = Field(repr=False)
     """The image file's bytes."""
 
-    mime_type: str | None = None
-    """The image's MIME type, e.g. `image/jpeg`, if known."""
-
     @field_validator("data", mode="before")
     @classmethod
     def _decode_base64(cls, value: Any) -> Any:

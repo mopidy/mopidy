@@ -80,11 +80,10 @@ class LibraryProvider:
         [get_images][] returned for `uri`, so the backend doesn't have to
         guard against arbitrary image URIs from clients.
 
-        Return the whole image, and set
-        [ImageData.mime_type][mopidy.models.ImageData.mime_type] if known.
-        Return `None` if the image can't be found or read, or if it is larger
-        than `max_size` bytes. Check the size before reading the image if
-        possible, so a large image is never read into memory.
+        Return the whole image. Return `None` if the image can't be found or
+        read, or if it is larger than `max_size` bytes. Check the size before
+        reading the image if possible, so a large image is never read into
+        memory.
 
         Default implementation will simply return `None`.
 

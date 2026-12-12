@@ -790,7 +790,7 @@ def test_search_bad_backend_backend_returns_wrong_type(
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
 
 
-IMAGE_DATA = ImageData(data=b"\x89PNG", mime_type="image/png")
+IMAGE_DATA = ImageData(data=b"\x89PNG")
 
 
 def test_get_image_data_routes_to_backend_owning_uri(core, library1, library2):
