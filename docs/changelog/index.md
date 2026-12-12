@@ -56,7 +56,7 @@ reference](../reference/media.md) has an example.
   the playback engine. (#2327, !2333)
 
 - Upgrade the media reader pipeline from using the `typefind` and
-  `decodebin` GStreamer elements to using `parsebin`.
+  `decodebin` GStreamer elements to using `parsebin`. (!2338)
 
     `parsebin` is the modern parsing stage also used internally by
     `uridecodebin3`. It demuxes and parses streams without ever plugging
@@ -183,7 +183,7 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   a backend only if the backend's `__init__()` has an `audio` parameter, and
   then gives a `DeprecationWarning`. A `PlaybackProvider` that gets `audio`
   gives a `DeprecationWarning`. The `audio` argument will be removed in Mopidy
-  5.0.
+  5.0. (!2395)
 
 - Deprecate [`Audio`][mopidy.audio.Audio] and
   [`AudioProxy`][mopidy.audio.AudioProxy] in `mopidy.audio`. An import of these
@@ -261,12 +261,13 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
 
 - Make the `audio` argument of [`Backend`][mopidy.backend.Backend] and
   [`PlaybackProvider`][mopidy.backend.PlaybackProvider] optional, and remove it
-  from the bundled file, stream and M3U backends.
+  from the bundled file, stream and M3U backends. (!2395)
 
 ### Audio
 
 - Remove `GstAudio` from `mopidy.audio`. It is the GStreamer implementation of
   the [`Audio`][mopidy.audio.Audio] API, and is not part of the public API.
+  (!2384)
 
 - Handle all GStreamer bus messages on the audio actor thread. Before,
   the GLib main loop thread and the actor thread changed the audio state at the
