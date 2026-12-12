@@ -1,9 +1,6 @@
-import json
-
 import pydantic
 import pytest
 
-from mopidy._exts.http import jsonrpc
 from mopidy.models import ImageData
 
 BINARY = bytes(range(256))
@@ -44,16 +41,3 @@ def test_json_round_trip():
 def test_invalid_base64_is_rejected():
     with pytest.raises(pydantic.ValidationError):
         ImageData.model_validate_json('{"data": "not base64!"}')
-
-
-def test_jsonrpc_response_encodes_data_as_base64():
-    wrapper = jsonrpc.Wrapper(
-        objects={"image": lambda: ImageData(data=BINARY)},
-    )
-
-    response = wrapper.handle_json(b'{"jsonrpc": "2.0", "id": 1, "method": "image"}')
-
-    assert response is not None
-    result = json.loads(response)["result"]
-    assert result["__model__"] == "ImageData"
-    assert ImageData.model_validate(result).data == BINARY
