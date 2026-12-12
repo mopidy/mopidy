@@ -16,6 +16,12 @@ class AudioListener(listener.Listener):
     interface is used both for looking up what actors to notify of the events,
     and for providing default implementations for those listeners that are not
     interested in all events.
+
+    /// warning | Deprecated
+    Deprecated since Mopidy 4.1, and will be removed from the public API in
+    Mopidy 5.0. Frontends get the playback events from
+    [CoreListener][mopidy.core.CoreListener].
+    ///
     """
 
     @staticmethod

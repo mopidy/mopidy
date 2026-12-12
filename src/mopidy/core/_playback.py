@@ -17,7 +17,7 @@ from mopidy.types import DurationMs, PlaybackState, TracklistId, UriScheme
 from ._listener import CoreListener
 
 if TYPE_CHECKING:
-    from mopidy.audio import AudioProxy
+    from mopidy.audio._api import AudioProxy
     from mopidy.backend import BackendProxy
     from mopidy.models import TlTrack, Track
     from mopidy.types import Uri

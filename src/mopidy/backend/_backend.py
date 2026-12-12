@@ -6,7 +6,7 @@ import pykka
 from pykka.typing import ActorMemberMixin, proxy_field, proxy_method
 
 if TYPE_CHECKING:
-    from mopidy.audio import AudioProxy
+    from mopidy.audio._api import AudioProxy
     from mopidy.config import Config
     from mopidy.types import UriScheme
 

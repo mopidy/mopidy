@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, cast, override
 
 import pykka
 
-from mopidy import audio
+from mopidy.audio._api import Audio
+from mopidy.audio._listener import AudioListener
 from mopidy.types import DurationMs, PlaybackState
 
 if TYPE_CHECKING:
@@ -20,7 +21,7 @@ def create_proxy(config=None, mixer=None):
 
 
 # TODO: reset position on track change?
-class DummyAudio(audio.Audio, pykka.ThreadingActor):
+class DummyAudio(Audio, pykka.ThreadingActor):
     def __init__(self, config=None, mixer=None):
         super().__init__()
         self.state = PlaybackState.STOPPED
@@ -57,7 +58,7 @@ class DummyAudio(audio.Audio, pykka.ThreadingActor):
     @override
     def set_position(self, position):
         self._position = position
-        audio.AudioListener.send("position_changed", position=position)
+        AudioListener.send("position_changed", position=position)
         return True
 
     @override
@@ -92,13 +93,13 @@ class DummyAudio(audio.Audio, pykka.ThreadingActor):
 
         if self._stream_changed:
             self._stream_changed = False
-            audio.AudioListener.send("stream_changed", uri=self._uri)
+            AudioListener.send("stream_changed", uri=self._uri)
 
         if self._uri is not None:
-            audio.AudioListener.send("position_changed", position=0)
+            AudioListener.send("position_changed", position=0)
 
         old_state, self.state = self.state, new_state
-        audio.AudioListener.send(
+        AudioListener.send(
             "state_changed",
             old_state=old_state,
             new_state=new_state,
@@ -107,7 +108,7 @@ class DummyAudio(audio.Audio, pykka.ThreadingActor):
 
         if new_state == PlaybackState.PLAYING:
             self._tags["audio-codec"] = ["fake info..."]
-            audio.AudioListener.send("tags_changed", tags=["audio-codec"])
+            AudioListener.send("tags_changed", tags=["audio-codec"])
 
         return self._uri not in self._bad_uris
 
@@ -119,7 +120,7 @@ class DummyAudio(audio.Audio, pykka.ThreadingActor):
 
     def trigger_fake_tags_changed(self, tags):
         self._tags.update(tags)
-        audio.AudioListener.send("tags_changed", tags=self._tags.keys())
+        AudioListener.send("tags_changed", tags=self._tags.keys())
 
     def get_source_setup_callback(self):
         # This needs to be called from outside the actor or we lock up.
@@ -138,9 +139,9 @@ class DummyAudio(audio.Audio, pykka.ThreadingActor):
 
             if not self._uri or not self._about_to_finish_callback:
                 self._tags = {}
-                audio.AudioListener.send("reached_end_of_stream")
+                AudioListener.send("reached_end_of_stream")
             else:
-                audio.AudioListener.send("position_changed", position=0)
-                audio.AudioListener.send("stream_changed", uri=self._uri)
+                AudioListener.send("position_changed", position=0)
+                AudioListener.send("stream_changed", uri=self._uri)
 
         return wrapper

@@ -9,9 +9,10 @@ from typing import TYPE_CHECKING, override
 import pykka
 from pykka.typing import ActorMemberMixin, proxy_method
 
-from mopidy import audio, backend, mixer
+from mopidy import backend, mixer
 from mopidy._lib import paths
 from mopidy._lib.version import get_version
+from mopidy.audio._listener import AudioListener
 
 from ._history import HistoryController
 from ._library import LibraryController
@@ -23,6 +24,7 @@ from ._state_storage import CoreControllersState, StoredState
 from ._tracklist import TracklistController
 
 if TYPE_CHECKING:
+    from mopidy.audio._api import AudioProxy
     from mopidy.config import Config
     from mopidy.mixer import MixerProxy
     from mopidy.types import Uri, UriScheme
@@ -39,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 class Core(
     pykka.ThreadingActor,
-    audio.AudioListener,
+    AudioListener,
     backend.BackendListener,
     mixer.MixerListener,
 ):
@@ -75,7 +77,7 @@ class Core(
         *,
         mixer: MixerProxy | None = None,
         backends: Iterable[backend.BackendProxy],
-        audio: audio.AudioProxy | None = None,
+        audio: AudioProxy | None = None,
     ) -> None:
         super().__init__()
 
