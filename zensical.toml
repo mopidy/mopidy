@@ -173,6 +173,10 @@ link = "https://mopidy.zulipchat.com/"
 icon = "fontawesome/brands/github"
 link = "https://github.com/mopidy"
 
+[project.extra.version]
+provider = "mike"
+default = "stable"
+
 [project.plugins.mkdocstrings]
 default_handler = "python"
 
