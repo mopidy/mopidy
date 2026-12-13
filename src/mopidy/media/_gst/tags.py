@@ -35,12 +35,15 @@ def convert_tags_to_track(
         tags,
         Gst.TAG_ARTIST,
         "musicbrainz-artistid",
-        "musicbrainz-sortname",
+        Gst.TAG_ARTIST_SORTNAME
+        if tags.get(Gst.TAG_ARTIST_SORTNAME)
+        else "musicbrainz-sortname",
     )
     album_kwargs["artists"] = _artists(
         tags,
         Gst.TAG_ALBUM_ARTIST,
         "musicbrainz-albumartistid",
+        Gst.TAG_ALBUM_ARTIST_SORTNAME,
     )
 
     track_kwargs["genre"] = "; ".join(tags.get(Gst.TAG_GENRE, []))
