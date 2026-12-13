@@ -127,6 +127,18 @@ Changes to core affect all users, and the events that frontends and clients get.
   [`TlTrack`][mopidy.models.TlTrack] if its TLID is in the tracklist, also if
   its track is different. Before, `index()` gave `None` in this case. (!2383)
 
+- Add [`LibraryController.get_image_data()`][mopidy.core.LibraryController.get_image_data]
+  to get the byte content of an image. Pass a URI and one of the image URIs
+  that [`get_images()`][mopidy.core.LibraryController.get_images] gives for it.
+  The [`ImageData`][mopidy.models.ImageData] model has the bytes of the image.
+  In JSON, such as with Mopidy-HTTP's JSON-RPC API, the bytes are base64
+  encoded. Images larger than 16 MiB are not returned. (!2390)
+
+- Backends can implement
+  [`LibraryProvider.get_image_data()`][mopidy.backend.LibraryProvider.get_image_data]
+  to give the content of the images they give from
+  [`get_images()`][mopidy.backend.LibraryProvider.get_images]. (!2390)
+
 ### Audio pipeline
 
 Changes to the audio pipeline affect all users.
@@ -230,8 +242,8 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
   backend class, more backends, and an option to start with no mixer. (!2408)
 
 - [`DummyBackend`][mopidy.testing.DummyBackend] gives the tracks, playlists,
-  images, browse results, search results and distinct values that the test
-  adds. (!2408)
+  images, image data, browse results, search results and distinct values that
+  the test adds. (!2408, !2390)
 
 - The playback triggers in [`DummyPlayback`][mopidy.testing.DummyPlayback] make
   the current stream end, make a track fail when it plays, and set the stream
