@@ -5,8 +5,8 @@ It plays music from local disk, Spotify, SoundCloud, internet radio, and more,
 controlled from any MPD or web client on your phone, tablet, or computer.
 
 [![Latest PyPI version](https://img.shields.io/pypi/v/mopidy)](https://pypi.org/project/mopidy/)
-[![CI build status](https://img.shields.io/github/actions/workflow/status/mopidy/mopidy/ci.yml)](https://github.com/mopidy/mopidy/actions/workflows/ci.yml)
-[![Docs build status](https://img.shields.io/github/actions/workflow/status/mopidy/mopidy/docs.yml)](https://github.com/mopidy/mopidy/actions/workflows/docs.yml)
+[![CI build status](https://img.shields.io/github/actions/workflow/status/mopidy/mopidy/ci.yml?label=CI)](https://github.com/mopidy/mopidy/actions/workflows/ci.yml)
+[![Docs build status](https://img.shields.io/github/actions/workflow/status/mopidy/mopidy/docs.yml?label=Docs)](https://github.com/mopidy/mopidy/actions/workflows/docs.yml)
 [![Test coverage](https://img.shields.io/codecov/c/github/mopidy/mopidy)](https://codecov.io/gh/mopidy/mopidy)
 [![Packaging status](https://repology.org/badge/tiny-repos/mopidy.svg)](https://repology.org/project/mopidy/versions)
 [![Discourse forum](https://img.shields.io/badge/forum-discourse-brightgreen)](https://discourse.mopidy.com/)
