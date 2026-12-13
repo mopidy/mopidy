@@ -78,10 +78,5 @@ is maintained in the Git repo.
 
 ### Post-release
 
-- Make sure the new tag is built by
-  [Read the Docs](https://app.readthedocs.org/projects/mopidy/),
-  and that the ["stable" version](https://docs.mopidy.com/stable/)
-  shows the newly released version.
-
 - Spread the word through an announcement post on the [Discourse
   forum](https://discourse.mopidy.com/).

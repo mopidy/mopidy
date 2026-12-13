@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#MISE description="Build the docs site for GitHub Pages into build/docs/"
+# The site has the docs of the working copy at /latest/ and the docs of the
+# newest release at /stable/. The Docs workflow deploys it to GitHub Pages.
+set -euo pipefail
+
+python=${PYTHON:-3.13}
+out=build/docs
+stable_src=build/docs-stable
+
+tag=$(git tag --list --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+
+build_docs() {
+  (cd "$1" && uvx --python "$python" --with tox-uv tox -e docs)
+}
+
+build_docs .
+
+# setuptools-scm gets the version from Git, so build from a Git worktree.
+if [ -e "$stable_src" ]; then
+  git worktree remove --force "$stable_src"
+fi
+git worktree add --detach "$stable_src" "$tag"
+# v4.0.5 and older do not enable the version selector.
+if ! grep -q '^\[project\.extra\.version\]' "$stable_src/zensical.toml"; then
+  printf '\n[project.extra.version]\nprovider = "mike"\ndefault = "stable"\n' \
+    >>"$stable_src/zensical.toml"
+fi
+build_docs "$stable_src"
+
+rm -rf "$out"
+mkdir -p "$out"
+cp -r site "$out/latest"
+cp -r "$stable_src/site" "$out/stable"
+
+# GitHub Pages uses only the 404 page at the root of the site.
+cp "$out/stable/404.html" "$out/404.html"
+
+cat >"$out/index.html" <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Mopidy</title>
+  <link rel="canonical" href="https://docs.mopidy.com/stable/">
+  <meta http-equiv="refresh" content="0; url=stable/">
+</head>
+<body>
+  <a href="stable/">Mopidy documentation</a>
+</body>
+</html>
+EOF
+
+# The version selector reads this file.
+cat >"$out/versions.json" <<EOF
+[
+  {"version": "stable", "title": "${tag}", "aliases": []},
+  {"version": "latest", "title": "main", "aliases": []}
+]
+EOF

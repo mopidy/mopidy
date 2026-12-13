@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build
+    name: Build package
     runs-on: ubuntu-26.04
     permissions:
       contents: read # Check out the repository.
@@ -56,9 +56,6 @@ jobs:
           - name: "ty"
             python: "3.15"
             tox: "ty"
-          - name: "Docs"
-            python: "3.13"
-            tox: "docs"
 
     name: ${{ matrix.name }}
     runs-on: ubuntu-26.04

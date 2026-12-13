@@ -1,0 +1,66 @@
+name: Docs
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  release:
+    types: [published]
+  workflow_dispatch:
+
+# No permissions by default; each job requests what it needs.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # The "Required checks" ruleset requires a check with this name.
+    name: Build docs
+    runs-on: ubuntu-26.04
+    # Deliberately unpinned: this is our own image, and we always want the
+    # latest version of it.
+    container: ghcr.io/mopidy/ci:latest # zizmor: ignore[unpinned-images]
+    permissions:
+      contents: read # Check out the repository.
+    env:
+      UV_PYTHON_PREFERENCE: only-managed
+    steps:
+      # A release event runs on the tag, but the "latest" docs are from main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && 'main' || '' }}
+          fetch-depth: 0 # Get all tags, to find the newest release.
+          persist-credentials: false
+      # No cache: this job builds what we publish, so it must not use a cache
+      # that other workflows can write to.
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+      - run: mise run docs:site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: ${{ github.event_name == 'release' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}
+        with:
+          path: build/docs/
+
+  deploy:
+    name: Deploy docs
+    needs: build
+    if: ${{ github.event_name == 'release' || (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write # Deploy to GitHub Pages.
+      id-token: write # Verify that the deploy comes from this workflow.
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # Deploy one run at a time, and never cancel a deploy that has started.
+    concurrency:
+      group: ${{ github.workflow }}-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
