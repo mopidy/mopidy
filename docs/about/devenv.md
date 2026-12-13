@@ -350,8 +350,19 @@ To build the documentation without serving it:
 $ zensical build
 ```
 
+To build and serve the full documentation site, like at
+<https://docs.mopidy.com/>, run this with [mise](https://mise.jdx.dev/):
+
+```console
+$ mise run docs:serve
+```
+
+The site has the documentation of your working copy at `/latest/`, the
+documentation of the newest release at `/stable/`, and the version selector.
+
 The documentation at <https://docs.mopidy.com/> is automatically updated
-when a change is pushed to the `mopidy/mopidy` repo at GitHub.
+when a change is pushed to the `main` branch of the `mopidy/mopidy` repo at
+GitHub, and when a release is published.
 
 ## Working on extensions
 
