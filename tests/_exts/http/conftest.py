@@ -1,11 +1,13 @@
-"""Fixtures for testing Tornado applications with plain pytest.
+"""Fixtures for testing Tornado applications and the HTTP frontend with pytest.
 
 This does the same as tornado.testing.AsyncHTTPTestCase, without unittest.
 """
 
 import asyncio
-from collections.abc import Awaitable, Callable, Iterator
-from typing import Any
+from collections.abc import Awaitable, Callable, Iterable, Iterator
+from pathlib import Path
+from typing import Any, cast
+from unittest import mock
 
 import pytest
 import tornado.httpclient
@@ -13,6 +15,10 @@ import tornado.httpserver
 import tornado.ioloop
 import tornado.testing
 import tornado.web
+
+from mopidy import ext
+from mopidy._exts.http import actor, handlers
+from mopidy._exts.http.types import HttpApp, HttpStatic
 
 
 class TornadoServer:
@@ -84,3 +90,63 @@ def tornado_server() -> Iterator[Callable[[tornado.web.Application], TornadoServ
 
     for server in reversed(servers):
         server.close()
+
+
+type HttpServerFactory = Callable[..., TornadoServer]
+
+
+@pytest.fixture
+def http_server(
+    tornado_server: Callable[[tornado.web.Application], TornadoServer],
+    tmp_path: Path,
+) -> HttpServerFactory:
+    """Factory that serves the HTTP frontend's app for the duration of a test.
+
+    The app is built from registry entries, like `("http:app", {...})`, the
+    same way the HTTP frontend builds it, including the `mopidy` app.
+    """
+
+    def start(
+        entries: Iterable[tuple[str, dict[str, Any]]] = (),
+        *,
+        core: Any = None,
+        **http_config: Any,
+    ) -> TornadoServer:
+        registry = ext.Registry()
+        for name, entry in entries:
+            registry.add(name, entry)
+        apps = cast(list[HttpApp], registry["http:app"])
+        statics = cast(list[HttpStatic], registry["http:static"])
+        # Added last, as in Extension.setup(), so the client list sees the rest.
+        apps.append(
+            {
+                "name": "mopidy",
+                "factory": handlers.make_mopidy_app_factory(
+                    apps=apps,
+                    statics=statics,
+                ),
+            },
+        )
+
+        config = {
+            "core": {"data_dir": tmp_path},
+            "http": {
+                "hostname": "127.0.0.1",
+                "port": 6680,
+                "zeroconf": "",
+                "allowed_origins": frozenset(),
+                "csrf_protection": True,
+                "default_app": "mopidy",
+                **http_config,
+            },
+        }
+        server = actor.HttpServer(
+            config=cast(Any, config),
+            core=core or mock.Mock(),
+            sockets=[],
+            apps=apps,
+            statics=statics,
+        )
+        return tornado_server(server.make_app())
+
+    return start

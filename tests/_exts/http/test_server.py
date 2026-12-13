@@ -7,53 +7,28 @@ import tornado.escape
 import tornado.web
 import tornado.wsgi
 
-from mopidy._exts.http import actor, handlers
+from mopidy._exts.http import actor
 from mopidy._lib.version import get_version
 
 
-def make_mopidy_app(**http_config):
-    config = {
-        "http": {
-            "hostname": "127.0.0.1",
-            "port": 6680,
-            "zeroconf": "",
-            "allowed_origins": frozenset(),
-            "csrf_protection": True,
-            "default_app": "mopidy",
-            **http_config,
-        },
-    }
+def start_mopidy_server(http_server, **http_config):
     core = mock.Mock()
     core.get_version = mock.MagicMock(name="get_version")
     core.get_version.return_value = get_version()
 
-    testapps = [{"name": "testapp"}]
-    teststatics = [{"name": "teststatic"}]
-
-    apps = [
-        {
-            "name": "mopidy",
-            "factory": handlers.make_mopidy_app_factory(
-                apps=testapps,
-                statics=teststatics,
-            ),
-        },
-    ]
-
-    http_server = actor.HttpServer(
-        config=config,
+    return http_server(
+        [
+            ("http:app", {"name": "testapp", "factory": lambda config, core: []}),
+            ("http:static", {"name": "teststatic", "path": Path(__file__).parent}),
+        ],
         core=core,
-        sockets=[],
-        apps=apps,
-        statics=[],
+        **http_config,
     )
-
-    return tornado.web.Application(http_server._get_request_handlers())
 
 
 @pytest.fixture
-def mopidy_server(tornado_server):
-    return tornado_server(make_mopidy_app())
+def mopidy_server(http_server):
+    return start_mopidy_server(http_server)
 
 
 def test_root_should_redirect_to_mopidy_app(mopidy_server):
@@ -168,8 +143,8 @@ def test_rpc_should_return_mopidy_version(mopidy_server):
 
 
 @pytest.fixture
-def mopidy_server_no_csrf(tornado_server):
-    return tornado_server(make_mopidy_app(csrf_protection=False))
+def mopidy_server_no_csrf(http_server):
+    return start_mopidy_server(http_server, csrf_protection=False)
 
 
 def get_cmd():
@@ -228,33 +203,11 @@ def test_rpc_no_csrf_should_not_return_cors_headers(mopidy_server_no_csrf):
 
 
 @pytest.fixture
-def static_files_server(tornado_server):
-    config = {
-        "http": {
-            "hostname": "127.0.0.1",
-            "port": 6680,
-            "zeroconf": "",
-            "default_app": "static",
-        },
-    }
-    core = mock.Mock()
-
-    statics = [
-        {
-            "name": "static",
-            "path": Path(__file__).parent,
-        },
-    ]
-
-    http_server = actor.HttpServer(
-        config=config,
-        core=core,
-        sockets=[],
-        apps=[],
-        statics=statics,
+def static_files_server(http_server):
+    return http_server(
+        [("http:static", {"name": "static", "path": Path(__file__).parent})],
+        default_app="static",
     )
-
-    return tornado_server(tornado.web.Application(http_server._get_request_handlers()))
 
 
 def test_static_files_without_slash_should_redirect(static_files_server):
@@ -293,28 +246,11 @@ def wsgi_app_factory(config, core):
 
 
 @pytest.fixture
-def wsgi_server(tornado_server):
-    config = {
-        "http": {
-            "hostname": "127.0.0.1",
-            "port": 6680,
-            "zeroconf": "",
-            "default_app": "wsgi",
-        },
-    }
-    core = mock.Mock()
-
-    apps = [{"name": "wsgi", "factory": wsgi_app_factory}]
-
-    http_server = actor.HttpServer(
-        config=config,
-        core=core,
-        sockets=[],
-        apps=apps,
-        statics=[],
+def wsgi_server(http_server):
+    return http_server(
+        [("http:app", {"name": "wsgi", "factory": wsgi_app_factory})],
+        default_app="wsgi",
     )
-
-    return tornado_server(tornado.web.Application(http_server._get_request_handlers()))
 
 
 def test_wsgi_without_slash_should_redirect(wsgi_server):
@@ -340,28 +276,11 @@ def default_webapp_factory(config, core):
 
 
 @pytest.fixture
-def default_app_server(tornado_server):
-    config = {
-        "http": {
-            "hostname": "127.0.0.1",
-            "port": 6680,
-            "zeroconf": "",
-            "default_app": "default_app",
-        },
-    }
-    core = mock.Mock()
-
-    apps = [{"name": "default_app", "factory": default_webapp_factory}]
-
-    http_server = actor.HttpServer(
-        config=config,
-        core=core,
-        sockets=[],
-        apps=apps,
-        statics=[],
+def default_app_server(http_server):
+    return http_server(
+        [("http:app", {"name": "default_app", "factory": default_webapp_factory})],
+        default_app="default_app",
     )
-
-    return tornado_server(tornado.web.Application(http_server._get_request_handlers()))
 
 
 def test_default_app_should_redirect_to_default_app(default_app_server):
@@ -381,33 +300,11 @@ def test_default_app_should_redirect_to_default_app(default_app_server):
 
 
 @pytest.fixture
-def static_default_app_server(tornado_server):
-    config = {
-        "http": {
-            "hostname": "127.0.0.1",
-            "port": 6680,
-            "zeroconf": "",
-            "default_app": "default_app",
-        },
-    }
-    core = mock.Mock()
-
-    statics = [
-        {
-            "name": "default_app",
-            "path": Path(__file__).parent,
-        },
-    ]
-
-    http_server = actor.HttpServer(
-        config=config,
-        core=core,
-        sockets=[],
-        apps=[],
-        statics=statics,
+def static_default_app_server(http_server):
+    return http_server(
+        [("http:static", {"name": "default_app", "path": Path(__file__).parent})],
+        default_app="default_app",
     )
-
-    return tornado_server(tornado.web.Application(http_server._get_request_handlers()))
 
 
 def test_static_default_app_should_redirect_to_default_app(
@@ -424,8 +321,8 @@ def test_static_default_app_should_redirect_to_default_app(
 
 
 @pytest.fixture
-def invalid_default_app_server(tornado_server):
-    return tornado_server(make_mopidy_app(default_app="invalid_webclient"))
+def invalid_default_app_server(http_server):
+    return start_mopidy_server(http_server, default_app="invalid_webclient")
 
 
 def test_invalid_default_app_should_redirect_to_clients_list(
@@ -477,38 +374,9 @@ def cookie_secret_app_factory(config, core):
 
 
 @pytest.fixture
-def secure_cookie_server(tornado_server, tmp_path):
-    config = {
-        "http": {
-            "hostname": "127.0.0.1",
-            "port": 6680,
-            "zeroconf": "",
-            "default_app": "mopidy",
-        },
-        "core": {"data_dir": tmp_path},
-    }
-    core = mock.Mock()
-
-    apps = [
-        {
-            "name": "cookie_secret",
-            "factory": cookie_secret_app_factory,
-        },
-    ]
-
-    http_server = actor.HttpServer(
-        config=config,
-        core=core,
-        sockets=[],
-        apps=apps,
-        statics=[],
-    )
-
-    return tornado_server(
-        tornado.web.Application(
-            http_server._get_request_handlers(),
-            cookie_secret=http_server._get_cookie_secret(),
-        ),
+def secure_cookie_server(http_server):
+    return http_server(
+        [("http:app", {"name": "cookie_secret", "factory": cookie_secret_app_factory})],
     )
 
 
