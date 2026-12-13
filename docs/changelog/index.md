@@ -120,25 +120,6 @@ Changes to core affect all users, and the events that frontends and clients get.
   [`resume()`][mopidy.core.PlaybackController.resume] with no wait between
   them, the playback state could stay paused while the audio played. (!2358)
 
-- Compare tracklist entries by TLID. This makes
-  [`remove()`][mopidy.core.TracklistController.remove] and other tracklist
-  operations faster on large tracklists. As a result,
-  [`index()`][mopidy.core.TracklistController.index] gives the position of a
-  [`TlTrack`][mopidy.models.TlTrack] if its TLID is in the tracklist, also if
-  its track is different. Before, `index()` gave `None` in this case. (!2383)
-
-- Add [`LibraryController.get_image_data()`][mopidy.core.LibraryController.get_image_data]
-  to get the byte content of an image. Pass a URI and one of the image URIs
-  that [`get_images()`][mopidy.core.LibraryController.get_images] gives for it.
-  The [`ImageData`][mopidy.models.ImageData] model has the bytes of the image.
-  In JSON, such as with Mopidy-HTTP's JSON-RPC API, the bytes are base64
-  encoded. Images larger than 16 MiB are not returned. (!2390)
-
-- Backends can implement
-  [`LibraryProvider.get_image_data()`][mopidy.backend.LibraryProvider.get_image_data]
-  to give the content of the images they give from
-  [`get_images()`][mopidy.backend.LibraryProvider.get_images]. (!2390)
-
 ### Audio pipeline
 
 Changes to the audio pipeline affect all users.
@@ -162,6 +143,33 @@ Changes to the audio pipeline affect all users.
   platforms with PyGObject 3.50, the version in Debian 13. GStreamer's extended
   bus message types, such as the `STREAM_COLLECTION` messages from HLS streams,
   caused it. The audio actor now drops these messages. (#2030, !2359)
+
+### Core API
+
+Changes to the Core API affect frontends and clients.
+
+- Add [`LibraryController.get_image_data()`][mopidy.core.LibraryController.get_image_data]
+  to get the byte content of an image. Pass a URI and one of the image URIs
+  that [`get_images()`][mopidy.core.LibraryController.get_images] gives for it.
+  The [`ImageData`][mopidy.models.ImageData] model has the bytes of the image.
+  In JSON, such as with Mopidy-HTTP's JSON-RPC API, the bytes are base64
+  encoded. Images larger than 16 MiB are not returned. (!2390)
+
+- Compare tracklist entries by TLID. This makes
+  [`remove()`][mopidy.core.TracklistController.remove] and other tracklist
+  operations faster on large tracklists. As a result,
+  [`index()`][mopidy.core.TracklistController.index] gives the position of a
+  [`TlTrack`][mopidy.models.TlTrack] if its TLID is in the tracklist, also if
+  its track is different. Before, `index()` gave `None` in this case. (!2383)
+
+### Backend API
+
+Changes to the Backend API affect backend extensions.
+
+- Backends can implement
+  [`LibraryProvider.get_image_data()`][mopidy.backend.LibraryProvider.get_image_data]
+  to give the content of the images they give from
+  [`get_images()`][mopidy.backend.LibraryProvider.get_images]. (!2390)
 
 ### Media API
 
