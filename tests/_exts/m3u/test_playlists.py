@@ -271,6 +271,23 @@ class TestM3UPlaylistsProvider:
         assert self.core.playlists.lookup(playlist1.uri) is None
         assert playlist2 == self.core.playlists.lookup(playlist2.uri)
 
+    def test_save_renames_playlist_to_name_with_dot(self):
+        playlist = self.core.playlists.create("test")
+        self.core.playlists.save(playlist.replace(tracks=[Track(uri="dummy:a")]))
+        other = self.core.playlists.create("other")
+
+        renamed = self.core.playlists.save(other.replace(name="test. 2"))
+
+        assert renamed.name == "test. 2"
+        assert renamed == self.core.playlists.lookup(renamed.uri)
+        assert len(self.core.playlists.lookup(playlist.uri).tracks) == 1
+
+    def test_save_with_blank_name_keeps_playlist(self):
+        playlist = self.core.playlists.create("test")
+
+        assert self.core.playlists.save(playlist.replace(name="  ")) is None
+        assert self.core.playlists.lookup(playlist.uri).name == "test"
+
     def test_create_replaces_existing_playlist_with_updated_playlist(self):
         track = Track(uri=generate_song(1))
         playlist1 = self.core.playlists.create("test")
