@@ -66,6 +66,12 @@ Changes to the bundled extensions affect all users.
 - HTTP extension: Fix the debug log message for sent JSON-RPC responses. It was
   never logged. (!2310)
 
+- M3U extension: Keep the full name when a playlist is renamed to a name with a
+  dot. Before, a rename to "Vol. 2" with
+  [`save()`][mopidy.core.PlaylistsController.save] gave the name "Vol", and
+  replaced an existing playlist "Vol".
+  (#2411, !2412)
+
 ### CLI
 
 - Add the `mopidy media` command group, with the subcommands `info`,
