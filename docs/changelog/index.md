@@ -24,6 +24,10 @@ For older releases, see:
   playlist to read the tags of and play any audio file that the Mopidy process
   can read. The raw file content was not exposed. (GHSA-w45w-phmh-hmj2, !2425)
 
+- M3U extension: Keep the full name when a playlist is renamed to a name with a
+  dot. Before, a rename to "Vol. 2" gave the name "Vol", and replaced an
+  existing playlist "Vol". (#2411, !2412)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in
