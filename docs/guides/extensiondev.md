@@ -718,3 +718,21 @@ the playback trigger
 For further details and examples, refer to the
 [/tests](https://github.com/mopidy/mopidy/tree/main/tests)
 directory in the Mopidy repo.
+
+## Sharing your extension
+
+Start your `README.md` with a sentence that tells users what they can do
+with your extension. For example, “Mopidy-Soundspot lets you search Soundspot
+and play tracks from your account in Mopidy.”
+
+Help users try it out:
+
+- Mention any prerequisites, such as a paid account or a separate service.
+- Show how to install the extension, configure it, and check that it works.
+  For Mopidy-Soundspot, you could show how to find and play a track.
+- If you're building a web client, include a screenshot of the player or a
+  link to a live demo so users can see it before installing it.
+
+When you publish your first release, introduce it on the
+[Discourse forum](https://discourse.mopidy.com/). Link to your README and
+let users know where to report problems or suggest improvements.
