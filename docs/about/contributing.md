@@ -30,6 +30,10 @@ implementing new features.
 
 ## Issue guidelines
 
+- Do not report security vulnerabilities in public issues. Open the "Security"
+  tab of the affected repository on GitHub, and select "Report a vulnerability".
+  Only you and the maintainers can see the report.
+
 - If you need help, see [Asking questions](#asking-questions) above. The GitHub
   issue tracker is not a support forum.
 
