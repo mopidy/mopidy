@@ -93,6 +93,7 @@ nav = [
         "about/index.md",
         "changelog/index.md",
         "about/versioning.md",
+        "about/maintainers.md",
         {"Contribute" = [
             "about/contributing.md",
             "about/devenv.md",
