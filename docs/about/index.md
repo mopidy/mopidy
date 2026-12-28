@@ -22,7 +22,8 @@ on the [Discourse forum](https://discourse.mopidy.com/).
 ## Source code
 
 Mopidy's source code is on [GitHub](https://github.com/mopidy/mopidy), along
-with many of the extensions maintained by the Mopidy organization.
+with many of the extensions maintained by the Mopidy organization. See
+[Maintainers](maintainers.md) for how they are maintained.
 
 Mopidy has been in development since 2009, built by [many contributors](authors.md)
 and supported by [sponsors](sponsors.md).
