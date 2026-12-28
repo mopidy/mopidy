@@ -40,6 +40,10 @@ Changes to the bundled extensions affect all users.
   playlist document. Before, playback of a playlist document failed with "This
   appears to be a text file". (#1529, !2351)
 
+- File extension: Read the sort names of the track artist and the album artist
+  from the file tags, such as `ARTISTSORT` and `ALBUMARTISTSORT` in FLAC files.
+  Before, `lookup()` gave no sort names. (#2406, !2407)
+
 - Stream extension: Find the URI to play with
   [`MediaReader.find_playback_target()`][mopidy.media.MediaReader.find_playback_target].
   If the playlist of a radio station has more than one stream, the extension now

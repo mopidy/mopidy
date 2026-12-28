@@ -29,7 +29,7 @@ def track_tags():
         "musicbrainz-trackid": ["a69ac038-02cc-4b2c-8bd2-9ac386faec19"],
         "musicbrainz-albumid": ["00bf7c38-ee81-4efc-9ae7-0e948634143e"],
         "musicbrainz-artistid": ["8760c5ac-ebcb-469f-b01d-ab7c8962ba95"],
-        "musicbrainz-sortname": ["sortname"],
+        "artist-sortname": ["sortname"],
         "musicbrainz-albumartistid": ["c1ad4664-81c9-4ea5-b98d-f08ed7362696"],
         "bitrate": [1000],
     }
@@ -372,7 +372,7 @@ def test_convert_tags_to_track_multiple_copyright_track_comment(
 
 
 def test_convert_tags_to_track_sortname(check, track_tags, track):
-    track_tags["musicbrainz-sortname"] = ["another_sortname"]
+    track_tags["artist-sortname"] = ["another_sortname"]
     artist = Artist(
         name="artist",
         sortname="another_sortname",
@@ -381,8 +381,14 @@ def test_convert_tags_to_track_sortname(check, track_tags, track):
     check(track.replace(artists=[artist]))
 
 
+def test_convert_tags_to_track_album_artist_sortname(check, track_tags, track):
+    track_tags["album-artist-sortname"] = ["another_sortname"]
+    album_artist = next(iter(track.album.artists)).replace(sortname="another_sortname")
+    check(track.replace(album=track.album.replace(artists=[album_artist])))
+
+
 def test_convert_tags_to_track_missing_sortname(check, track_tags, track):
-    del track_tags["musicbrainz-sortname"]
+    del track_tags["artist-sortname"]
     artist = Artist(
         name="artist",
         sortname=None,
