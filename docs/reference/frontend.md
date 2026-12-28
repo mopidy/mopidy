@@ -1,6 +1,10 @@
 # Frontend API
 
-The following requirements applies to any frontend implementation:
+A frontend runs inside the Mopidy process. If your program does not need to, make
+a Mopidy client in place of a frontend. See [Extension or
+client?](../guides/extensiondev.md#extension-or-client) for help to choose.
+
+The following requirements apply to any frontend implementation:
 
 - A frontend MAY do mostly whatever it wants to, including creating threads,
   opening TCP ports and exposing Mopidy for a group of clients.

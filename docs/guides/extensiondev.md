@@ -27,6 +27,39 @@ exist yet, this guide to extension development will help you get your extension
 running in no time, and make it feel the way users would expect your extension
 to behave.
 
+## Extension or client?
+
+Not everything that uses Mopidy must be an extension. If your program only needs
+the [Core API](../reference/core.md), it can be a Mopidy client: a separate
+program that uses the [WebSocket API](../reference/http.md#websocket-api). A
+client can call all Core API methods, and gets the same events as a frontend.
+
+Make a client if:
+
+- your program needs access to hardware, such as GPIO. As a frontend, it can
+  force you to run all of Mopidy with more privileges, often as root. As a
+  client, only the client needs these privileges.
+- your program runs on a different computer than Mopidy.
+- you want to use a language other than Python.
+
+Make an extension if:
+
+- you want to add a music source or a mixer.
+- you want to make a web client that users can install as a Mopidy extension.
+  Mopidy's [web server](../reference/http-server.md) then hosts the web client.
+- you want your program to start and stop together with Mopidy, and to use the
+  Mopidy configuration file.
+
+To make a client in JavaScript, use [Mopidy.js](../reference/js.md). For Python,
+there is [mopidyapi](https://github.com/AsbjornOlling/mopidyapi), which is made
+by the community and not maintained by the Mopidy project. For other languages,
+use a WebSocket library and send [JSON-RPC 2.0
+messages](../reference/http.md#json-rpc-20-messages).
+
+The WebSocket API is part of the bundled [mopidy-http](../ext/http.md)
+extension, which is enabled by default. To use a client on a different computer,
+change the [`http/hostname`](../ext/http.md#httphostname) config value.
+
 ## Extension project template
 
 We've made a [Copier](https://copier.readthedocs.io/) project template for

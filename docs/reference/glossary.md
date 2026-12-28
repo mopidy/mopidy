@@ -5,6 +5,11 @@
 capability to the core. Mopidy has a backend for each music store or music
 service it supports. See [Backend API](backend.md) for details.
 
+**client**
+: A program that controls Mopidy from outside the Mopidy process. Mopidy clients,
+such as web clients, use the [HTTP JSON-RPC API](http.md). MPD clients and MPRIS
+clients use other protocols, which frontends add to Mopidy.
+
 **core**
 : The part of Mopidy that makes multiple frontends capable of using multiple
 backends. The core module is also the owner of the tracklist. To use the core
