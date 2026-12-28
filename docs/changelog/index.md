@@ -377,8 +377,8 @@ Mopidy 5.0.
   `lookup()`, as `browse()` already does. Any client of the HTTP JSON-RPC API,
   which has no authentication, could find out if a file exists and if it is
   audio, read the tags of any audio file that the Mopidy process can read, and
-  add the file to the tracklist. The raw file content was not exposed. (#2350,
-  !2349)
+  add the file to the tracklist. The raw file content was not exposed.
+  (CVE-2026-111925, #2350, !2349)
 
 ## v4.0.4 (2026-09-13)
 
