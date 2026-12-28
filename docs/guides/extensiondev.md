@@ -736,3 +736,7 @@ Help users try it out:
 When you publish your first release, introduce it on the
 [Discourse forum](https://discourse.mopidy.com/). Link to your README and
 let users know where to report problems or suggest improvements.
+
+Add your extension to the [extension registry](https://mopidy.com/ext/) with a
+pull request to [mopidy/website](https://github.com/mopidy/website), so that
+users can find it.
