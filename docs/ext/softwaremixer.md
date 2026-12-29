@@ -4,12 +4,9 @@ mopidy-softwaremixer is an extension for controlling audio volume in software
 through GStreamer. It is the only mixer bundled with Mopidy and is enabled by
 default.
 
-If you use PulseAudio, the software mixer will control the per-application
-volume for Mopidy in PulseAudio, and any changes to the per-application volume
-done from outside Mopidy will be reflected by the software mixer.
-
-If you don't use PulseAudio, the mixer will adjust the volume internally in
-Mopidy's GStreamer pipeline.
+The mixer adjusts the volume inside Mopidy's GStreamer pipeline. It does not
+change the volume of the audio output, for example the application volume in
+PulseAudio, and it does not follow changes made there.
 
 ## Configuration
 
