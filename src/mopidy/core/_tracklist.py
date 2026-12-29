@@ -272,9 +272,9 @@ class TracklistController:
         The track that will be played if calling
         [PlaybackController.previous][mopidy.core.PlaybackController.previous].
 
-        For normal playback this is the previous track in the tracklist. If
-        random and/or consume is enabled it should return the current track
-        instead.
+        This is the previous track in the tracklist. For the first track, it is
+        the last track if repeat is enabled, and the current track if not. If
+        random is enabled, it is always the current track.
         """
         tl_track = self._get_previous_tl_track(
             reference=self.core.playback.get_current_tl_track()
@@ -282,16 +282,17 @@ class TracklistController:
         return tl_track.tlid if tl_track else None
 
     def _get_previous_tl_track(self, reference: TlTrack | None) -> TlTrack | None:
-        if self.get_repeat() or self.get_consume() or self.get_random():
+        if self.get_random():
             return reference
 
         position = self.index(tlid=reference.tlid if reference else None)
-
-        if position in (None, 0):
+        if position is None:
             return None
 
-        # Since we know we are not at zero we have to be somewhere in the range
-        # 1 - len(tracks) Thus 'position - 1' will always be within the list.
+        if position == 0 and not self.get_repeat():
+            return self._tl_tracks[0]
+
+        # In repeat mode, position 0 gives index -1, which is the last track.
         return self._tl_tracks[position - 1]
 
     def add(  # noqa: C901
@@ -679,9 +680,10 @@ class TracklistController:
 
         Calls [PlaybackController.previous][mopidy.core.PlaybackController.previous].
 
-        For normal playback this is the previous track in the tracklist. If
-        random and/or consume is enabled it should return the current track
-        instead.
+        This is the track before the reference track in the tracklist. For the
+        first track, it is the last track if repeat is enabled, and the
+        reference track if not. If random is enabled, it is always the
+        reference track.
 
         Deprecated: Use [get_previous_tlid][] instead.
 

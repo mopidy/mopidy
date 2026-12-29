@@ -135,6 +135,14 @@ Changes to core affect all users, and the events that frontends and clients get.
   set the playback state to playing when the new track started, and then back
   to paused, and sent the events for both state changes. (!2358)
 
+- In repeat mode and consume mode, go to the previous track with
+  [`previous()`][mopidy.core.PlaybackController.previous]. In repeat mode,
+  `previous()` on the first track goes to the last track. Before, the current
+  track started again. With repeat mode off, `previous()` on the first track now
+  starts it again. Before, playback stopped. This is the same behavior as in
+  MPD. Random mode does not change: the current track starts again. (#1694,
+  !1876, !2421)
+
 - Remove the workaround for #232. Core no longer changes the playback
   state to paused when a backend pauses the audio pipeline without a call to
   core. No known backend does this. Before, if a client called

@@ -314,33 +314,52 @@ class TestPreviousHandling(BaseTest):
 
         assert self.core.playback.get_current_track() == self.tracks[0]
 
+    @pytest.mark.parametrize("consume", [False, True], ids="consume={}".format)
+    @pytest.mark.parametrize("single", [False, True], ids="single={}".format)
     @pytest.mark.parametrize(
-        ("repeat", "random", "single", "consume", "index", "result"),
+        ("repeat", "index", "result"),
         [
-            (False, False, False, False, 0, None),
-            (False, False, False, False, 1, 0),
-            (True, False, False, False, 0, 0),  # TODO: #1694
-            (True, False, False, False, 1, 1),  # TODO: #1694
+            pytest.param(False, 0, 0, id="first track starts again"),
+            pytest.param(False, 1, 0, id="second to first"),
+            pytest.param(False, 2, 1, id="last to second"),
+            pytest.param(True, 0, 2, id="repeat, first to last"),
+            pytest.param(True, 1, 0, id="repeat, second to first"),
+            pytest.param(True, 2, 1, id="repeat, last to second"),
         ],
     )
-    def test_previous_all_modes(
-        self, *, repeat, random, single, consume, index, result
-    ):
+    def test_previous_without_random(self, *, repeat, single, consume, index, result):
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[index].tlid)
         self.core.tracklist.set_repeat(repeat)
-        self.core.tracklist.set_random(random)
         self.core.tracklist.set_single(single)
         self.core.tracklist.set_consume(consume)
 
         self.core.playback.previous()
         self.replay_events()
 
-        if result is None:
-            assert self.core.playback.get_current_tl_track() is None
-        else:
-            assert self.core.playback.get_current_tl_track() == tl_tracks[result]
+        assert self.core.playback.get_current_tl_track() == tl_tracks[result]
+
+    # TODO: #493: Go back to the track that played before.
+    @pytest.mark.parametrize("consume", [False, True], ids="consume={}".format)
+    @pytest.mark.parametrize("single", [False, True], ids="single={}".format)
+    @pytest.mark.parametrize("repeat", [False, True], ids="repeat={}".format)
+    @pytest.mark.parametrize("index", [0, 1, 2], ids="index={}".format)
+    def test_previous_with_random_starts_current_track_again(
+        self, *, repeat, single, consume, index
+    ):
+        tl_tracks = self.core.tracklist.get_tl_tracks()
+
+        self.core.playback.play(tl_tracks[index].tlid)
+        self.core.tracklist.set_random(True)
+        self.core.tracklist.set_repeat(repeat)
+        self.core.tracklist.set_single(single)
+        self.core.tracklist.set_consume(consume)
+
+        self.core.playback.previous()
+        self.replay_events()
+
+        assert self.core.playback.get_current_tl_track() == tl_tracks[index]
 
     def test_previous_keeps_finished_track_in_tracklist(self):
         tl_tracks = self.core.tracklist.get_tl_tracks()
@@ -362,6 +381,18 @@ class TestPreviousHandling(BaseTest):
         self.replay_events()
 
         assert tl_tracks[1] in self.core.tracklist.get_tl_tracks()
+
+    def test_previous_stops_if_first_track_is_unplayable(self):
+        tl_tracks = self.core.tracklist.get_tl_tracks()
+        self.audio.trigger_fake_playback_failure(tl_tracks[0].track.uri)
+        self.core.playback.play(tl_tracks[1].tlid)
+        self.replay_events()
+
+        self.core.playback.previous()
+        self.replay_events()
+
+        assert self.core.playback.get_state() == PlaybackState.STOPPED
+        assert self.core.playback.get_current_tl_track() is None
 
     def test_previous_skips_over_unplayable_track(self):
         tl_tracks = self.core.tracklist.get_tl_tracks()
