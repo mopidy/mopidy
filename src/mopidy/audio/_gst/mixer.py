@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from pykka.typing import proxy_method
@@ -12,6 +13,12 @@ if TYPE_CHECKING:
 
 
 class GstSoftwareMixerAdapter:
+    """Controls the GStreamer volume element for the software mixer.
+
+    The mixer volume is the cubic root of the linear GStreamer volume, so that
+    equal steps in the mixer volume sound more like equal steps in loudness.
+    """
+
     _mixer: SoftwareMixerProxy
     _element: Gst.Element | None
 
@@ -32,11 +39,11 @@ class GstSoftwareMixerAdapter:
 
     def get_volume(self) -> Percentage:
         assert self._element
-        return Percentage(round(self._element.get_property("volume") * 100))
+        return Percentage(round(math.cbrt(self._element.get_property("volume")) * 100))
 
     def set_volume(self, volume: Percentage) -> None:
         assert self._element
-        self._element.set_property("volume", volume / 100.0)
+        self._element.set_property("volume", (volume / 100) ** 3)
         self._mixer.trigger_volume_changed(self.get_volume())
 
     def get_mute(self) -> bool:

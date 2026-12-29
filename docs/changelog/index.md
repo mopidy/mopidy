@@ -76,6 +76,13 @@ Changes to the bundled extensions affect all users.
   replaced an existing playlist "Vol".
   (#2411, !2412)
 
+- Software mixer extension: Use a cubic volume scale in place of a linear scale,
+  so that low volumes are easier to set. All volumes between 0% and 100% are now
+  quieter than before, also the volume from
+  [`audio/mixer_volume`](../usage/config.md#audiomixer_volume) and the restored
+  volume from the last run. To get the same loudness as before, change 10% to
+  46%, 25% to 63%, 50% to 79%, and 75% to 91%. (#1761, !2418)
+
 ### CLI
 
 - Add the `mopidy media` command group, with the subcommands `info`,
