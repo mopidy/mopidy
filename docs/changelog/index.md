@@ -70,6 +70,11 @@ Changes to the bundled extensions affect all users.
 - HTTP extension: Fix the debug log message for sent JSON-RPC responses. It was
   never logged. (!2310)
 
+- HTTP extension: Support systemd socket activation, so that systemd can start
+  Mopidy when the first client connects. See
+  [Start Mopidy when a client connects](../usage/service.md#start-mopidy-when-a-client-connects).
+  (!2020, !2419)
+
 - M3U extension: Keep the full name when a playlist is renamed to a name with a
   dot. Before, a rename to "Vol. 2" with
   [`save()`][mopidy.core.PlaylistsController.save] gave the name "Vol", and

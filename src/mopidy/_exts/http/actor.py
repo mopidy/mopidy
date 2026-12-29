@@ -51,7 +51,9 @@ class HttpFrontend(pykka.ThreadingActor, CoreListener):
 
         try:
             logger.debug("Starting HTTP server")
-            sockets = tornado.netutil.bind_sockets(self.port, tornado_hostname)
+            sockets = network.get_systemd_sockets() or tornado.netutil.bind_sockets(
+                self.port, tornado_hostname
+            )
             self.server = HttpServer(
                 config=config,
                 core=core,

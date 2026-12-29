@@ -97,6 +97,56 @@ $ sudo journalctl -u mopidy
 `-e/--pager-end`, so please check out `journalctl --help` and
 `man journalctl`.
 
+### Start Mopidy when a client connects
+
+With systemd socket activation, systemd listens for clients and starts Mopidy
+when the first client connects. This is useful if you do not want Mopidy to run
+all the time.
+
+Make a socket unit for each server that clients connect to:
+
+```ini title="/etc/systemd/system/mopidy-http.socket"
+[Socket]
+ListenStream=127.0.0.1:6680
+FileDescriptorName=http
+Service=mopidy.service
+
+[Install]
+WantedBy=sockets.target
+```
+
+```ini title="/etc/systemd/system/mopidy-mpd.socket"
+[Socket]
+ListenStream=127.0.0.1:6600
+FileDescriptorName=mpd
+Service=mopidy.service
+
+[Install]
+WantedBy=sockets.target
+```
+
+If you do not use [Mopidy-MPD](https://github.com/mopidy/mopidy-mpd), leave out
+the second unit here and in the command below. The values of
+`FileDescriptorName` must be as shown here, because Mopidy uses them to find the
+sockets.
+
+Then stop Mopidy, and let systemd start it when it is necessary:
+
+```console
+$ sudo systemctl daemon-reload
+$ sudo systemctl disable --now mopidy
+$ sudo systemctl enable --now mopidy-http.socket mopidy-mpd.socket
+```
+
+Note that:
+
+- The first client must wait until Mopidy has started. This can take some time,
+  and depends on the extensions that you use.
+- Mopidy listens on the addresses in the socket units, and not on the addresses
+  in Mopidy's configuration. Use the same addresses in both, because Mopidy's
+  log and Zeroconf use the addresses from the configuration.
+- Mopidy continues to run until you stop it.
+
 ## Service management on macOS
 
 On macOS, you can use `launchctl` to start Mopidy automatically at login
