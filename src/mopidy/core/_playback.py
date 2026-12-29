@@ -181,13 +181,21 @@ class PlaybackController:
 
         The current playback state will be kept. If it was playing, playing
         will continue. If it was paused, it will still be paused, etc.
+
+        If there is no previous track, the current track starts again.
         """
+
+        def step(unplayable: TlTrack | None) -> TlTrack | None:
+            tl_track = self.core.tracklist._get_previous_tl_track(reference=unplayable)
+            # Do not try the same unplayable track again.
+            return None if tl_track == unplayable else tl_track
+
         self._previous = True
         current = self._pending_tl_track or self._current_tl_track
         if current:
             self._change_to_playable(
                 pending=self.core.tracklist._get_previous_tl_track(reference=current),
-                step=self.core.tracklist._get_previous_tl_track,
+                step=step,
             )
 
         # TODO: no return value?
