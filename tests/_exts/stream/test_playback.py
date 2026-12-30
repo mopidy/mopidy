@@ -260,3 +260,50 @@ class TestTranslateURI:
             f"{Path(STREAM_URI).name}"
         ) in caplog.text
         assert f"Unwrapping stream from URI: {STREAM_URI}" in caplog.text
+
+    def test_blacklisted_uri_with_scheme_not_in_protocols_returns_none(
+        self, audio, config, scanner
+    ):
+        uri = "file:///media/secret.ogg"
+        config["stream"]["metadata_blacklist"] = [uri]
+        provider = actor.StreamBackend(audio=audio, config=config).playback
+
+        assert provider.translate_uri(uri) is None
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            "#EXTM3U\nfile:///media/secret.ogg\n",
+            "#EXTM3U\nFILE:///media/secret.ogg\n",
+        ],
+    )
+    def test_playlist_entry_with_scheme_not_in_protocols_is_not_read(
+        self, httpx_mock: HTTPXMock, scanner, provider, caplog, body
+    ):
+        caplog.set_level(logging.INFO)
+        scanner.scan.return_value = mock.Mock(mime="text/foo", playable=False)
+        httpx_mock.add_response(url=PLAYLIST_URI, text=body)
+
+        result = provider.translate_uri(PLAYLIST_URI)
+
+        assert result is None
+        scanner.scan.assert_called_once_with(PLAYLIST_URI, timeout=mock.ANY)
+        assert "is not in the stream/protocols config" in caplog.text
+
+    def test_nested_playlist_entry_with_scheme_not_in_protocols_is_not_read(
+        self, httpx_mock: HTTPXMock, scanner, provider
+    ):
+        nested_uri = "http://example.com/nested.m3u"
+        scanner.scan.return_value = mock.Mock(mime="text/foo", playable=False)
+        httpx_mock.add_response(url=PLAYLIST_URI, text=f"#EXTM3U\n{nested_uri}\n")
+        httpx_mock.add_response(
+            url=nested_uri, text="#EXTM3U\nfile:///media/secret.ogg\n"
+        )
+
+        result = provider.translate_uri(PLAYLIST_URI)
+
+        assert result is None
+        assert scanner.scan.mock_calls == [
+            mock.call(PLAYLIST_URI, timeout=mock.ANY),
+            mock.call(nested_uri, timeout=mock.ANY),
+        ]

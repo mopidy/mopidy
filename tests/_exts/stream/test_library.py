@@ -60,3 +60,16 @@ def test_lookup_converts_uri_metadata_to_track(audio, config, track_uri):
     track = result[0]
     assert track.uri == track_uri
     assert track.length == 4406
+
+
+def test_lookup_does_not_read_playlist_entry_with_scheme_not_in_protocols(
+    audio, config, httpx_mock
+):
+    # GStreamer cannot connect to this port, so no network access is necessary.
+    playlist_uri = "http://127.0.0.1:1/listen.m3u"
+    file_uri = paths.path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
+    config["stream"]["protocols"] = ["http"]
+    httpx_mock.add_response(url=playlist_uri, text=f"#EXTM3U\n{file_uri}\n")
+    backend = actor.StreamBackend(audio=audio, config=config)
+
+    assert backend.library.lookup(playlist_uri) == [Track(uri=playlist_uri)]
