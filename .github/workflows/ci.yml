@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build
+    name: Build package
     runs-on: ubuntu-24.04
     permissions:
       contents: read # Check out the repository.
@@ -59,7 +59,7 @@ jobs:
           - name: "ty"
             python: "3.14"
             tox: "ty"
-          - name: "Docs"
+          - name: "Build docs"
             python: "3.13"
             tox: "docs"
 
