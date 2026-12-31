@@ -8,7 +8,7 @@ For older releases, see:
 [Changelog 1.x](1.x.md) ·
 [Changelog 0.x](0.x.md)
 
-## v4.0.6 (UNRELEASED)
+## v4.0.6 (2026-12-31)
 
 - File extension: Reject playback of `file://` URIs outside of
   `file/media_dirs`, as `lookup()` and `browse()` already do. Any client of the
