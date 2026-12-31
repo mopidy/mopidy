@@ -8,6 +8,15 @@ For older releases, see:
 [Changelog 1.x](1.x.md) ·
 [Changelog 0.x](0.x.md)
 
+## v4.0.6 (UNRELEASED)
+
+- File extension: Reject playback of `file://` URIs outside of
+  `file/media_dirs`, as `lookup()` and `browse()` already do. Any client of the
+  HTTP JSON-RPC API, which has no authentication, could add a track to the
+  tracklist without a lookup, and then play any audio file that the Mopidy
+  process can read, and read its title. The raw file content was not exposed.
+  (GHSA-f2x4-j2wr-fgrr, !2423)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in
