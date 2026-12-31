@@ -37,6 +37,10 @@ For older releases, see:
   debug log message cut each bytes value in the tags to 10 bytes, also when debug
   logging was off. (!2344)
 
+- Core: In single and repeat mode with consume mode on, play the next track when
+  a track ends. Before, core played the same track again, but consume mode had
+  removed it from the tracklist. (!2356)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in
