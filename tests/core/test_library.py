@@ -74,12 +74,12 @@ def test_get_images_returns_empty_dict_for_no_uris(core):
 
 def test_get_images_returns_empty_result_for_unknown_uri(core):
     result = core.library.get_images(["dummy4:track"])
-    assert result == {"dummy4:track": ()}
+    assert result == {"dummy4:track": []}
 
 
 def test_get_images_returns_empty_result_for_library_less_uri(core):
     result = core.library.get_images(["dummy3:track"])
-    assert result == {"dummy3:track": ()}
+    assert result == {"dummy3:track": []}
 
 
 def test_get_images_maps_uri_to_backend(core, library1, library2):
@@ -100,7 +100,7 @@ def test_get_images_returns_images(core, library1):
     }
 
     result = core.library.get_images(["dummy1:track"])
-    assert result == {"dummy1:track": (Image(uri="uri"),)}
+    assert result == {"dummy1:track": [Image(uri="uri")]}
 
 
 def test_get_images_merges_results(core, library1, library2):
@@ -115,10 +115,10 @@ def test_get_images_merges_results(core, library1, library2):
         ["dummy1:track", "dummy2:track", "dummy3:track", "dummy4:track"],
     )
     expected = {
-        "dummy1:track": (Image(uri="uri1"),),
-        "dummy2:track": (Image(uri="uri2"),),
-        "dummy3:track": (),
-        "dummy4:track": (),
+        "dummy1:track": [Image(uri="uri1")],
+        "dummy2:track": [Image(uri="uri2")],
+        "dummy3:track": [],
+        "dummy4:track": [],
     }
     assert expected == result
 
@@ -655,7 +655,7 @@ def test_get_images_bad_backend_backend_raises_exception(
 ):
     uri = "dummy:/1"
     library.get_images.return_value.get.side_effect = Exception
-    assert mock_backend_core.library.get_images([uri]) == {uri: ()}
+    assert mock_backend_core.library.get_images([uri]) == {uri: []}
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
 
 
@@ -664,7 +664,7 @@ def test_get_images_bad_backend_backend_returns_none(
 ):
     uri = "dummy:/1"
     library.get_images.return_value.get.return_value = None
-    assert mock_backend_core.library.get_images([uri]) == {uri: ()}
+    assert mock_backend_core.library.get_images([uri]) == {uri: []}
     assert not logger.error.called
 
 
@@ -673,7 +673,7 @@ def test_get_images_bad_backend_backend_returns_wrong_type(
 ):
     uri = "dummy:/1"
     library.get_images.return_value.get.return_value = "abc"
-    assert mock_backend_core.library.get_images([uri]) == {uri: ()}
+    assert mock_backend_core.library.get_images([uri]) == {uri: []}
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
 
 
@@ -682,7 +682,7 @@ def test_get_images_bad_backend_backend_returns_mapping_containing_wrong_types(
 ):
     uri = "dummy:/1"
     library.get_images.return_value.get.return_value = {uri: "abc"}
-    assert mock_backend_core.library.get_images([uri]) == {uri: ()}
+    assert mock_backend_core.library.get_images([uri]) == {uri: []}
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
 
 
@@ -691,7 +691,7 @@ def test_get_images_bad_backend_backend_returns_mapping_containing_none(
 ):
     uri = "dummy:/1"
     library.get_images.return_value.get.return_value = {uri: None}
-    assert mock_backend_core.library.get_images([uri]) == {uri: ()}
+    assert mock_backend_core.library.get_images([uri]) == {uri: []}
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
 
 
@@ -700,7 +700,7 @@ def test_get_images_bad_backend_backend_returns_unknown_uri(
 ):
     uri = "dummy:/1"
     library.get_images.return_value.get.return_value = {"foo": []}
-    assert mock_backend_core.library.get_images([uri]) == {uri: ()}
+    assert mock_backend_core.library.get_images([uri]) == {uri: []}
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
 
 

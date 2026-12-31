@@ -192,6 +192,14 @@ Changes to the Core API affect frontends and clients.
   [`TlTrack`][mopidy.models.TlTrack] if its TLID is in the tracklist, also if
   its track is different. Before, `index()` gave `None` in this case. (!2383)
 
+- [`browse()`][mopidy.core.LibraryController.browse],
+  [`lookup()`][mopidy.core.LibraryController.lookup], and
+  [`get_images()`][mopidy.core.LibraryController.get_images] now always return
+  new lists, which the caller can change. Before, `browse()` and `lookup()`
+  could return a list that the backend also used, for example in a cache, and
+  `get_images()` returned tuples of images. In JSON, the result is the same.
+  (#1459, !2422)
+
 ### Backend API
 
 Changes to the Backend API affect backend extensions.
