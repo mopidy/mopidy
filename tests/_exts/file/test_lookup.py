@@ -1,6 +1,7 @@
 import pytest
 
 from mopidy._lib import paths
+from mopidy.models import Track
 from tests import path_to_data_dir
 
 
@@ -30,6 +31,16 @@ def test_lookup_of_file_with_tags(provider):
     assert track.uri == track_uri
     assert track.length == 4704
     assert track.name == "trackname"
+
+
+@pytest.mark.parametrize("read_metadata", [False])
+def test_lookup_without_reading_metadata(provider, caplog):
+    track_uri = paths.path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
+
+    result = provider.lookup(track_uri)
+
+    assert result == [Track(uri=track_uri, name="song1.ogg")]
+    assert "Failed looking up" not in caplog.text
 
 
 def test_lookup_of_file_that_cannot_be_read(provider):

@@ -36,6 +36,7 @@ excluded_file_extensions =
   .txt
   .zip
 follow_symlinks = false
+read_metadata = true
 metadata_timeout = 1000
 ```
 
@@ -64,6 +65,19 @@ should be separated by either comma or newline.
 Whether to follow symbolic links found in [`file/media_dirs`](#filemedia_dirs).
 Directories and files that are outside the configured directories will not
 be shown. Default is false.
+
+### file/read_metadata
+
+Whether to read the metadata of a file when a client looks it up. Default is
+true.
+
+If your files are on slow storage, such as a network share, set this to false
+to make lookups faster. Tracks then have only a file name. They have no artist,
+album or duration, and you cannot seek in them.
+
+If you have slow storage and still want metadata, consider
+[mopidy-local](https://mopidy.com/ext/local/). It reads the metadata ahead of
+time, and stores it in a database.
 
 ### file/metadata_timeout
 

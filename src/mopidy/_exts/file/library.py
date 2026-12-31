@@ -47,7 +47,7 @@ class FileLibraryProvider(backend.LibraryProvider):
 
         self._media_reader = media_reader
 
-        self._skip_metadata = ext_config["skip_metadata"]
+        self._read_metadata = ext_config["read_metadata"]
 
         self.root_directory = self._get_root_directory()
 
@@ -118,7 +118,7 @@ class FileLibraryProvider(backend.LibraryProvider):
             return []
 
         track = Track(uri=uri)
-        if not self._skip_metadata:
+        if self._read_metadata:
             target = self._media_reader.find_playback_target(
                 uri, is_uri_allowed=self.backend._is_uri_allowed
             )

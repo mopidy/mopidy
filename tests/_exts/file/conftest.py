@@ -16,6 +16,11 @@ def follow_symlinks():
 
 
 @pytest.fixture
+def read_metadata():
+    return True
+
+
+@pytest.fixture
 def metadata_timeout():
     return 1000
 
@@ -26,7 +31,13 @@ def stream_protocols():
 
 
 @pytest.fixture
-def config(media_dirs, follow_symlinks, metadata_timeout, stream_protocols) -> Config:
+def config(
+    media_dirs,
+    follow_symlinks,
+    read_metadata,
+    metadata_timeout,
+    stream_protocols,
+) -> Config:
     return Config(
         {
             "proxy": {},
@@ -35,6 +46,7 @@ def config(media_dirs, follow_symlinks, metadata_timeout, stream_protocols) -> C
                 "media_dirs": media_dirs,
                 "excluded_file_extensions": [".conf"],
                 "follow_symlinks": follow_symlinks,
+                "read_metadata": read_metadata,
                 "metadata_timeout": metadata_timeout,
             },
             "stream": {"protocols": stream_protocols},

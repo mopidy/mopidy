@@ -8,5 +8,5 @@ class FileConfig(TypedDict):
     excluded_file_extensions: list[str]
     show_dotfiles: bool
     follow_symlinks: bool
+    read_metadata: bool
     metadata_timeout: int
-    skip_metadata: bool
