@@ -22,10 +22,10 @@ A clear and concise description of what you expected to happen.
 Please complete the following information:
 
 - Operating system (e.g. Debian Buster, Ubuntu 20.04)
-- [Running Mopidy](https://docs.mopidy.com/en/latest/running/) as a service or in the terminal?
+- [Running Mopidy](https://docs.mopidy.com/stable/usage/) as a service or in the terminal?
 - Your config (output of `sudo mopidyctl config`)
 - Software versions (output of `sudo mopidyctl deps`)
 - Any specific hardware (e.g. an exotic USB soundcard)
 
 **Additional context**
-Add any other context about the problem here. If appropriate, upload an [appropriately verbose](https://docs.mopidy.com/en/latest/troubleshooting/#debug-logging) log file showing the bug.
+Add any other context about the problem here. If appropriate, upload an [appropriately verbose](https://docs.mopidy.com/stable/usage/troubleshooting/#debug-logging) log file showing the bug.
