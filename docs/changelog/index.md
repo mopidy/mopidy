@@ -33,6 +33,10 @@ For older releases, see:
   types, such as the `STREAM_COLLECTION` messages from HLS streams, caused it.
   Mopidy now ignores these messages. (#2030, !2359)
 
+- Audio: Keep all bytes of the embedded images in the current tags. Before, a
+  debug log message cut each bytes value in the tags to 10 bytes, also when debug
+  logging was off. (!2344)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in

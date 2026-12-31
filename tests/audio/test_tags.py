@@ -24,6 +24,13 @@ class TestReprTags:
 
         assert result == "{'foo': [b'12...', b'56...', 'abcd', 67]}"
 
+    def test_does_not_change_the_tags(self):
+        taglist = {"image": [b"0123456789abcdef"]}
+
+        tags.repr_tags(taglist, 4)
+
+        assert taglist == {"image": [b"0123456789abcdef"]}
+
 
 class TestConvertTaglist:
     def make_taglist(self, tag, values):
