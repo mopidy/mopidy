@@ -34,6 +34,7 @@ def test_translate_uri_of_audio_file_does_not_read_metadata(provider, track_uri)
     assert provider.translate_uri(track_uri) == track_uri
 
 
+@pytest.mark.parametrize("read_metadata", [True, False])
 def test_translate_uri_of_playlist_document(provider, tmp_path, track_uri):
     missing_uri = paths.path_to_uri(tmp_path / "no-such-file.ogg")
     playlist_path = tmp_path / "radio.pls"

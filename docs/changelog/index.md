@@ -44,6 +44,11 @@ Changes to the bundled extensions affect all users.
   from the file tags, such as `ARTISTSORT` and `ALBUMARTISTSORT` in FLAC files.
   Before, `lookup()` gave no sort names. (#2406, !2407)
 
+- File extension: Add the config
+  [`file/read_metadata`](../ext/file.md#fileread_metadata). Set it to `false` to
+  make lookups faster if your files are on slow storage. Tracks then have only a
+  file name, and you cannot seek in them. (!2244)
+
 - Stream extension: Find the URI to play with
   [`MediaReader.find_playback_target()`][mopidy.media.MediaReader.find_playback_target].
   If the playlist of a radio station has more than one stream, the extension now

@@ -20,6 +20,7 @@ class Extension(ext.Extension):
         schema["excluded_file_extensions"] = config.List(optional=True)
         schema["show_dotfiles"] = config.Boolean(optional=True)
         schema["follow_symlinks"] = config.Boolean(optional=True)
+        schema["read_metadata"] = config.Boolean()
         schema["metadata_timeout"] = config.Integer(optional=True)
         return schema
 
