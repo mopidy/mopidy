@@ -56,14 +56,27 @@ def test_file_root_directory(provider, expected):
     assert (ref.uri == "file:root") == expected
 
 
-@pytest.mark.parametrize(
-    "media_dirs",
-    [
-        [f"  {path_to_data_dir('')}  |  My Music  "],
-        [f"{path_to_data_dir('')} | My Music"],
-    ],
-)
-def test_media_dirs_whitespace_is_stripped(provider):
-    media_dir = provider._media_dirs[0]
-    assert media_dir["path"] == path_to_data_dir("")
-    assert media_dir["name"] == "My Music"
+class TestSymlinks:
+    @pytest.fixture
+    def media_dirs(self, tmp_path):
+        media_dir = tmp_path / "media"
+        media_dir.mkdir()
+        (media_dir / "song.ogg").touch()
+        (media_dir / "inside.ogg").symlink_to(media_dir / "song.ogg")
+        (tmp_path / "secret.ogg").touch()
+        (media_dir / "outside.ogg").symlink_to(tmp_path / "secret.ogg")
+        return [str(media_dir)]
+
+    @pytest.mark.parametrize(
+        ("follow_symlinks", "expected"),
+        [
+            (True, ["inside.ogg", "song.ogg"]),
+            (False, ["song.ogg"]),
+        ],
+    )
+    def test_browse_hides_symlinks_to_outside_media_dirs(
+        self, provider, tmp_path, expected
+    ):
+        result = provider.browse(paths.path_to_uri(tmp_path / "media"))
+
+        assert [ref.name for ref in result] == expected

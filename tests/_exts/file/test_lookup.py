@@ -53,3 +53,11 @@ def test_lookup_with_invalid_tags(provider):
     assert result[0].uri == track_uri
     assert result[0].name == "song1.wav"
     assert result[0].track_no is None
+
+
+def test_lookup_rejects_file_outside_media_dirs(provider, tmp_path, caplog):
+    path = tmp_path / "secret.ogg"
+    path.touch()
+
+    assert provider.lookup(paths.path_to_uri(path)) == []
+    assert "Rejected attempt to look up path" in caplog.text

@@ -9,6 +9,7 @@ from mopidy.config import Config
 from mopidy.types import UriScheme
 
 from . import library
+from .media_dirs import MediaDirs
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,7 @@ class FileBackend(pykka.ThreadingActor, backend.Backend):
     @override
     def __init__(self, *, config: Config, audio: AudioProxy) -> None:
         super().__init__(config=config, audio=audio)
+        self._media_dirs = MediaDirs(config)
         self.library = library.FileLibraryProvider(backend=self, config=config)
         self.playback = backend.PlaybackProvider(audio=audio, backend=self)
         self.playlists = None
