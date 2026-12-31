@@ -74,7 +74,7 @@ tests = [
     "pytest-mock >= 3.14",
 ]
 typing = [
-    "pygobject-stubs >= 2.14.0, != 2.15.0",
+    "pygobject-stubs >= 2.14.0, != 2.15.0, < 2.18",
     "pyright == 1.1.411",
     "ty == 0.0.72",
 ]

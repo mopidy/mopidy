@@ -89,7 +89,7 @@ class SuccessResponse(BaseModel):
 
 
 Response = SuccessResponse | ErrorResponse
-ResponseTypeAdapter = TypeAdapter(Response | list[Response])
+ResponseTypeAdapter = TypeAdapter(Response | list[Response])  # pyright: ignore[reportArgumentType]
 
 
 class UnsetType:
