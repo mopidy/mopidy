@@ -85,7 +85,7 @@ def test_lookup_gives_metadata_of_playback_target_under_original_uri(
     result = backend.library.lookup("http://example.com/listen.m3u")
 
     media_reader.find_playback_target.assert_called_once_with(
-        "http://example.com/listen.m3u"
+        "http://example.com/listen.m3u", is_uri_allowed=mock.ANY
     )
     assert result == [Track(uri="http://example.com/listen.m3u", name="a stream")]
 
@@ -110,3 +110,15 @@ def test_lookup_with_no_playback_target_gives_track_with_only_uri(config, media_
     result = backend.library.lookup("http://example.com/listen.m3u")
 
     assert result == [Track(uri="http://example.com/listen.m3u")]
+
+
+def test_lookup_does_not_read_playlist_entry_with_scheme_not_in_protocols(
+    config, httpx_mock
+):
+    playlist_uri = "http://example.com/listen.m3u"
+    file_uri = paths.path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
+    config["stream"]["protocols"] = ["http"]
+    httpx_mock.add_response(url=playlist_uri, text=f"#EXTM3U\n{file_uri}\n")
+    backend = actor.StreamBackend(config=config)
+
+    assert backend.library.lookup(playlist_uri) == [Track(uri=playlist_uri)]

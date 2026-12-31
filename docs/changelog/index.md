@@ -75,12 +75,6 @@ Changes to the bundled extensions affect all users.
   [Start Mopidy when a client connects](../usage/service.md#start-mopidy-when-a-client-connects).
   (!2020, !2419)
 
-- M3U extension: Keep the full name when a playlist is renamed to a name with a
-  dot. Before, a rename to "Vol. 2" with
-  [`save()`][mopidy.core.PlaylistsController.save] gave the name "Vol", and
-  replaced an existing playlist "Vol".
-  (#2411, !2412)
-
 - Software mixer extension: Use a cubic volume scale in place of a linear scale,
   so that low volumes are easier to set. All volumes between 0% and 100% are now
   quieter than before, also the volume from
@@ -104,10 +98,6 @@ Changes to the bundled extensions affect all users.
 ### Core
 
 Changes to core affect all users, and the events that frontends and clients get.
-
-- In single and repeat mode with consume mode on, play the next track
-  when a track ends. Before, core played the same track again, but consume
-  mode had removed it from the tracklist. (!2356)
 
 - When the current track is removed from the tracklist, change to the
   track that [`next()`][mopidy.core.PlaybackController.next] gives, and skip
@@ -162,17 +152,6 @@ Changes to the audio pipeline affect all users.
 - Stop startup at once if the configured `audio/output` cannot be
   created. Before, Mopidy continued to build a pipeline with no output in it,
   while it shut down. (!2307)
-
-- Keep all bytes of the embedded images in the current tags of the audio actor.
-  Before, a debug log message cut each bytes value in the tags to 10 bytes,
-  also when debug logging was off. Thus
-  [`get_current_tags()`][mopidy.audio.Audio.get_current_tags] gave images that
-  were not complete. (!2344)
-
-- Fix a `SystemError` from an `OverflowError` in the audio actor on 32-bit
-  platforms with PyGObject 3.50, the version in Debian 13. GStreamer's extended
-  bus message types, such as the `STREAM_COLLECTION` messages from HLS streams,
-  caused it. The audio actor now drops these messages. (#2030, !2359)
 
 ### Core API
 
@@ -398,6 +377,39 @@ Mopidy 5.0.
 - Run the linters and type checkers on Python 3.15 in CI. (!2339)
 
 - Use only ty for type checking, and remove pyright. (!2397)
+
+## v4.0.6 (2026-12-31)
+
+- File extension: Reject playback of `file://` URIs outside of
+  `file/media_dirs`, as `lookup()` and `browse()` already do. Any client of the
+  HTTP JSON-RPC API, which has no authentication, could add a track to the
+  tracklist without a lookup, and then play any audio file that the Mopidy
+  process can read, and read its title. The raw file content was not exposed.
+  (GHSA-f2x4-j2wr-fgrr, !2423)
+
+- Stream extension: Check each URI in a playlist against the
+  [`stream/protocols`](../ext/stream.md#streamprotocols) config, not only the
+  URI of the playlist. A remote playlist could point to a `file://` URI. Any
+  client of the HTTP JSON-RPC API, which has no authentication, could use such a
+  playlist to read the tags of and play any audio file that the Mopidy process
+  can read. The raw file content was not exposed. (GHSA-w45w-phmh-hmj2, !2425)
+
+- M3U extension: Keep the full name when a playlist is renamed to a name with a
+  dot. Before, a rename to "Vol. 2" gave the name "Vol", and replaced an
+  existing playlist "Vol". (#2411, !2412)
+
+- Audio: Fix a `SystemError` from an `OverflowError` on 32-bit platforms with
+  PyGObject 3.50, the version in Debian 13. GStreamer's extended bus message
+  types, such as the `STREAM_COLLECTION` messages from HLS streams, caused it.
+  Mopidy now ignores these messages. (#2030, !2359)
+
+- Audio: Keep all bytes of the embedded images in the current tags. Before, a
+  debug log message cut each bytes value in the tags to 10 bytes, also when debug
+  logging was off. (!2344)
+
+- Core: In single and repeat mode with consume mode on, play the next track when
+  a track ends. Before, core played the same track again, but consume mode had
+  removed it from the tracklist. (!2356)
 
 ## v4.0.5 (2026-10-16)
 

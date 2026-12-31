@@ -48,20 +48,25 @@ class StreamBackend(pykka.ThreadingActor, backend.Backend):
     def on_stop(self) -> None:
         self._media_reader.close()
 
+    def _is_uri_allowed(self, uri: Uri) -> bool:
+        return urllib.parse.urlsplit(uri).scheme in self.uri_schemes
+
 
 class StreamLibraryProvider(backend.LibraryProvider):
     backend: StreamBackend
 
     @override
     def lookup(self, uri: Uri) -> list[Track]:
-        if urllib.parse.urlsplit(uri).scheme not in self.backend.uri_schemes:
+        if not self.backend._is_uri_allowed(uri):
             return []
 
         if self.backend._blacklist_re.match(uri):
             logger.debug("URI matched metadata lookup blacklist: %s", uri)
             return [Track(uri=uri)]
 
-        target = self.backend._media_reader.find_playback_target(uri)
+        target = self.backend._media_reader.find_playback_target(
+            uri, is_uri_allowed=self.backend._is_uri_allowed
+        )
 
         if target and target.info:
             track = target.info.track.replace(uri=uri)
@@ -81,14 +86,16 @@ class StreamPlaybackProvider(backend.PlaybackProvider):
     def translate_uri(self, uri: Uri) -> Uri | None:
         self._live_uri = None
 
-        if urllib.parse.urlsplit(uri).scheme not in self.backend.uri_schemes:
+        if not self.backend._is_uri_allowed(uri):
             return None
 
         if self.backend._blacklist_re.match(uri):
             logger.debug("URI matched metadata lookup blacklist: %s", uri)
             return uri
 
-        target = self.backend._media_reader.find_playback_target(uri)
+        target = self.backend._media_reader.find_playback_target(
+            uri, is_uri_allowed=self.backend._is_uri_allowed
+        )
         if target is None:
             return None
 
