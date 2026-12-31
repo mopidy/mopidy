@@ -7,7 +7,7 @@ import pykka
 from mopidy import backend
 from mopidy._lib import paths
 from mopidy.config import Config
-from mopidy.media import MediaReader
+from mopidy.media import MediaReader, MediaReaderError
 from mopidy.types import DurationMs, Uri, UriScheme
 
 from . import library
@@ -60,6 +60,16 @@ class FilePlaybackProvider(backend.PlaybackProvider):
                 uri,
             )
             return None
+
+        # Only a playlist document needs a search for something that plays. The
+        # metadata of other files is not used here, and can be slow to read.
+        try:
+            entries = self.backend._media_reader.read_playlist_entries(uri)
+        except MediaReaderError as exc:
+            logger.warning("Cannot play %s: %s", uri, exc)
+            return None
+        if not entries:
+            return uri
 
         target = self.backend._media_reader.find_playback_target(
             uri, is_uri_allowed=self.backend._is_uri_allowed
