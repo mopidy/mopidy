@@ -16,7 +16,12 @@ def follow_symlinks():
 
 
 @pytest.fixture
-def config(media_dirs, follow_symlinks) -> Config:
+def stream_protocols():
+    return ["http"]
+
+
+@pytest.fixture
+def config(media_dirs, follow_symlinks, stream_protocols) -> Config:
     return Config(
         {
             "proxy": {},
@@ -27,6 +32,7 @@ def config(media_dirs, follow_symlinks) -> Config:
                 "follow_symlinks": follow_symlinks,
                 "metadata_timeout": 1000,
             },
+            "stream": {"protocols": stream_protocols},
         }
     )
 

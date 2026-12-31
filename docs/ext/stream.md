@@ -50,6 +50,9 @@ If the stream extension should be enabled or not.
 Whitelist of URI schemas to allow streaming from. Values should be
 separated by either comma or newline.
 
+The [file extension](file.md) also uses this list for the streams in playlist
+files.
+
 ### stream/timeout
 
 The maximum number of milliseconds to find the URI to play and its metadata.
