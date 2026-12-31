@@ -8,6 +8,7 @@ import pykka
 from mopidy import audio
 from mopidy._lib import paths
 from mopidy._lib.gi import Gst
+from mopidy.audio._gst import _Handler
 from mopidy.types import PlaybackState
 from tests import dummy_audio, path_to_data_dir
 
@@ -577,6 +578,22 @@ class AudioStateTest(unittest.TestCase):
         #     Gst.State.READY, Gst.State.NULL, Gst.State.VOID_PENDING)
 
         assert self.audio.state == PlaybackState.STOPPED
+
+
+class ExtendedMessageType:
+    def __int__(self):
+        return int(Gst.MessageType.STREAM_COLLECTION)
+
+    def __eq__(self, other):
+        raise OverflowError
+
+    __hash__ = None
+
+
+def test_extended_message_types_are_not_compared():
+    handler = _Handler(audio=mock.Mock())
+
+    handler.on_message(mock.Mock(), mock.Mock(type=ExtendedMessageType()))
 
 
 class AudioBufferingTest(unittest.TestCase):
