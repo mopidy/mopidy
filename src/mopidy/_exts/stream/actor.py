@@ -79,6 +79,7 @@ class StreamLibraryProvider(backend.LibraryProvider):
             timeout=self.backend._timeout,
             scanner=self.backend._scanner,
             http_client=self.backend._http_client,
+            uri_schemes=self.backend.uri_schemes,
         )
 
         if scan_result:
@@ -115,26 +116,40 @@ class StreamPlaybackProvider(backend.PlaybackProvider):
             timeout=self.backend._timeout,
             scanner=self.backend._scanner,
             http_client=self.backend._http_client,
+            uri_schemes=self.backend.uri_schemes,
         )
         return unwrapped_uri
 
 
-def _unwrap_stream(  # noqa: PLR0911  # TODO: cleanup the return value of this.
+def _unwrap_stream(  # noqa: C901, PLR0911  # TODO: cleanup the return value of this.
     uri: Uri,
     timeout: float,
     scanner: scan.Scanner,
     http_client: httpx.Client,
+    uri_schemes: list[UriScheme],
 ) -> tuple[Uri | None, scan._Result | None]:
     """Get a stream URI from a playlist URI, `uri`.
 
     Unwraps nested playlists until something that's not a playlist is found or
     the `timeout` is reached.
+
+    Playlists are untrusted input, so each URI must have a scheme in
+    `uri_schemes`. Otherwise, a remote playlist could point to a local file.
     """
     original_uri = uri
     seen_uris = set()
     deadline = time.time() + timeout
 
     while time.time() < deadline:
+        if urllib.parse.urlsplit(uri).scheme not in uri_schemes:
+            logger.info(
+                "Unwrapping stream from URI (%s) failed: "
+                "the scheme of %s is not in the stream/protocols config",
+                original_uri,
+                uri,
+            )
+            return None, None
+
         if uri in seen_uris:
             logger.info(
                 "Unwrapping stream from URI (%s) failed: playlist referenced itself",

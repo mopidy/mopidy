@@ -17,6 +17,13 @@ For older releases, see:
   process can read, and read its title. The raw file content was not exposed.
   (GHSA-f2x4-j2wr-fgrr, !2423)
 
+- Stream extension: Check each URI in a playlist against the
+  [`stream/protocols`](../ext/stream.md#streamprotocols) config, not only the
+  URI of the playlist. A remote playlist could point to a `file://` URI. Any
+  client of the HTTP JSON-RPC API, which has no authentication, could use such a
+  playlist to read the tags of and play any audio file that the Mopidy process
+  can read. The raw file content was not exposed. (GHSA-w45w-phmh-hmj2, !2425)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in
