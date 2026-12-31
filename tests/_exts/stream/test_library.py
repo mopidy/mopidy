@@ -85,7 +85,7 @@ def test_lookup_gives_metadata_of_playback_target_under_original_uri(
     result = backend.library.lookup("http://example.com/listen.m3u")
 
     media_reader.find_playback_target.assert_called_once_with(
-        "http://example.com/listen.m3u"
+        "http://example.com/listen.m3u", is_uri_allowed=None
     )
     assert result == [Track(uri="http://example.com/listen.m3u", name="a stream")]
 

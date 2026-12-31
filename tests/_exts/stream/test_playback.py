@@ -48,7 +48,9 @@ def test_translate_uri_gives_the_playback_target(provider, media_reader):
 
     result = provider.translate_uri(PLAYLIST_URI)
 
-    media_reader.find_playback_target.assert_called_once_with(PLAYLIST_URI)
+    media_reader.find_playback_target.assert_called_once_with(
+        PLAYLIST_URI, is_uri_allowed=None
+    )
     assert result == STREAM_URI
 
 

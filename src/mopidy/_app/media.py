@@ -96,7 +96,9 @@ def playback_target(*targets: Targets, timeout: Timeout = 5000) -> None:
     with MediaReader.create(config=config, timeout=DurationMs(timeout)) as media_reader:
         for uri in map(to_uri, targets):
             tree = ModelTree(Text(uri, overflow="fold"))
-            playback_target = media_reader.find_playback_target(uri)
+            playback_target = media_reader.find_playback_target(
+                uri, is_uri_allowed=None
+            )
             if playback_target is None:
                 tree.add_text(Text("no playback target found", style="red"))
                 exit_code = 1

@@ -342,7 +342,9 @@ def test_find_playback_target_of_playable_uri(fake_media_reader, media_info_read
         "rtsp://example.com/stream"
     )
 
-    target = fake_media_reader.find_playback_target(Uri("rtsp://example.com/stream"))
+    target = fake_media_reader.find_playback_target(
+        Uri("rtsp://example.com/stream"), is_uri_allowed=None
+    )
 
     assert target == PlaybackTarget(
         uri="rtsp://example.com/stream",
@@ -363,7 +365,9 @@ def test_find_playback_target_stops_reading_the_body_if_it_is_not_text(
         "http://example.com/stream"
     )
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/stream"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/stream"), is_uri_allowed=None
+    )
 
     assert target is not None
     assert target.info == playable("http://example.com/stream")
@@ -392,7 +396,9 @@ def test_find_playback_target_tries_the_next_entry(
         "http://up.example.com/stream"
     )
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/radio.pls"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/radio.pls"), is_uri_allowed=None
+    )
 
     assert target == PlaybackTarget(
         uri="http://up.example.com/stream",
@@ -426,7 +432,7 @@ def test_find_playback_target_tries_the_next_alternative(
     )
 
     target = fake_media_reader.find_playback_target(
-        Uri("http://example.com/radio.xspf")
+        Uri("http://example.com/radio.xspf"), is_uri_allowed=None
     )
 
     assert target is not None
@@ -457,7 +463,9 @@ def test_find_playback_target_goes_into_nested_playlist_documents(
         "http://example.com/stream"
     )
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/radio.pls"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/radio.pls"), is_uri_allowed=None
+    )
 
     assert target == PlaybackTarget(
         uri="http://example.com/stream",
@@ -482,7 +490,9 @@ def test_find_playback_target_skips_a_uri_that_was_tried_before(
         "http://example.com/stream"
     )
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/radio.m3u"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/radio.m3u"), is_uri_allowed=None
+    )
 
     assert target is not None
     assert target.uri == "http://example.com/stream"
@@ -507,7 +517,9 @@ def test_find_playback_target_stops_at_the_deadline(
     with MediaReader(
         media_info_reader=media_info_reader, timeout=DurationMs(1000)
     ) as media_reader:
-        target = media_reader.find_playback_target(Uri("http://example.com/radio.m3u"))
+        target = media_reader.find_playback_target(
+            Uri("http://example.com/radio.m3u"), is_uri_allowed=None
+        )
 
     assert target is None
     assert [str(request.url) for request in httpx_mock.get_requests()] == [
@@ -529,7 +541,7 @@ def test_find_playback_target_reads_media_info_of_hls(
     )
 
     target = fake_media_reader.find_playback_target(
-        Uri("http://example.com/radio.m3u8")
+        Uri("http://example.com/radio.m3u8"), is_uri_allowed=None
     )
 
     assert target == PlaybackTarget(
@@ -545,7 +557,7 @@ def test_find_playback_target_reads_media_info_of_file_that_is_not_a_playlist(
     uri = uri_of("song1.wav")
     media_info_reader.results[uri] = playable(uri)
 
-    target = fake_media_reader.find_playback_target(uri)
+    target = fake_media_reader.find_playback_target(uri, is_uri_allowed=None)
 
     assert target == PlaybackTarget(uri=uri, info=playable(uri), entry=None)
 
@@ -561,7 +573,9 @@ def test_find_playback_target_reads_media_info_if_the_fetch_fails(
         "http://example.com/stream"
     )
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/stream"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/stream"), is_uri_allowed=None
+    )
 
     assert target is not None
     assert target.info == playable("http://example.com/stream")
@@ -572,7 +586,9 @@ def test_find_playback_target_gives_unverified_target_if_uri_cannot_be_read(
 ):
     httpx_mock.add_response(url="http://example.com/stream", text="not a playlist")
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/stream"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/stream"), is_uri_allowed=None
+    )
 
     assert target == PlaybackTarget(
         uri="http://example.com/stream", info=None, entry=None
@@ -582,7 +598,9 @@ def test_find_playback_target_gives_unverified_target_if_uri_cannot_be_read(
 def test_find_playback_target_gives_none_if_uri_without_content_cannot_be_read(
     fake_media_reader,
 ):
-    target = fake_media_reader.find_playback_target(Uri("rtsp://example.com/stream"))
+    target = fake_media_reader.find_playback_target(
+        Uri("rtsp://example.com/stream"), is_uri_allowed=None
+    )
 
     assert target is None
 
@@ -592,6 +610,47 @@ def test_find_playback_target_gives_none_if_nothing_is_found(
 ):
     httpx_mock.add_response(url="http://example.com/radio.m3u", status_code=404)
 
-    target = fake_media_reader.find_playback_target(Uri("http://example.com/radio.m3u"))
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/radio.m3u"), is_uri_allowed=None
+    )
 
     assert target is None
+
+
+def test_find_playback_target_skips_uris_that_are_not_allowed(
+    fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
+):
+    stream_uri = "http://example.com/stream.mp3"
+    httpx_mock.add_response(
+        url="http://example.com/radio.m3u",
+        text="#EXTM3U\nhttp://example.com/nested.m3u\n",
+    )
+    httpx_mock.add_response(
+        url="http://example.com/nested.m3u",
+        text=f"#EXTM3U\nfile:///media/secret.ogg\n{stream_uri}\n",
+    )
+    httpx_mock.add_response(url=stream_uri, stream=AudioStream())
+    media_info_reader.results = {
+        "file:///media/secret.ogg": playable("file:///media/secret.ogg"),
+        stream_uri: playable(stream_uri),
+    }
+
+    target = fake_media_reader.find_playback_target(
+        Uri("http://example.com/radio.m3u"),
+        is_uri_allowed=lambda uri: uri.startswith("http:"),
+    )
+
+    assert target is not None
+    assert target.uri == stream_uri
+    assert media_info_reader.uris == [stream_uri]
+
+
+def test_find_playback_target_gives_none_if_the_uri_is_not_allowed(
+    fake_media_reader, media_info_reader
+):
+    target = fake_media_reader.find_playback_target(
+        uri_of("scanner/simple/song1.ogg"), is_uri_allowed=lambda _uri: False
+    )
+
+    assert target is None
+    assert media_info_reader.uris == []

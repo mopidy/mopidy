@@ -61,7 +61,9 @@ class StreamLibraryProvider(backend.LibraryProvider):
             logger.debug("URI matched metadata lookup blacklist: %s", uri)
             return [Track(uri=uri)]
 
-        target = self.backend._media_reader.find_playback_target(uri)
+        target = self.backend._media_reader.find_playback_target(
+            uri, is_uri_allowed=None
+        )
 
         if target and target.info:
             track = target.info.track.replace(uri=uri)
@@ -88,7 +90,9 @@ class StreamPlaybackProvider(backend.PlaybackProvider):
             logger.debug("URI matched metadata lookup blacklist: %s", uri)
             return uri
 
-        target = self.backend._media_reader.find_playback_target(uri)
+        target = self.backend._media_reader.find_playback_target(
+            uri, is_uri_allowed=None
+        )
         if target is None:
             return None
 

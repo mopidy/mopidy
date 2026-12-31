@@ -16,6 +16,7 @@ from mopidy.media._playlists import parse_playlist_entries
 from mopidy.types import DurationMs
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import TracebackType
 
     from mopidy.config import Config
@@ -133,6 +134,7 @@ class MediaReader:
         self,
         uri: Uri,
         *,
+        is_uri_allowed: Callable[[Uri], bool] | None,
         timeout: DurationMs | None = None,
     ) -> PlaybackTarget | None:
         """Find the playback target for a URI.
@@ -150,8 +152,16 @@ class MediaReader:
 
         The reasons why each URI failed are logged.
 
+        A playlist document can have entries with any URI, also URIs of local
+        files. If the URI comes from a client, use `is_uri_allowed` to allow only
+        known URI schemes. GStreamer can read local files with more schemes than
+        `file`. `is_uri_allowed` is not called for the targets of HTTP redirects.
+
         Args:
             uri: The URI to find the playback target for.
+            is_uri_allowed: Called with `uri` and with the URI of each playlist
+                entry, before the URI is read. If it returns `False`, the URI is
+                skipped. Use `None` to allow all URIs.
             timeout: The deadline for all reads. The default is the timeout of
                 the reader.
 
@@ -163,7 +173,10 @@ class MediaReader:
         """
         if timeout is None:
             timeout = self._timeout
-        state = _PlaybackTargetSearchState(deadline=time.monotonic() + timeout / 1000)
+        state = _PlaybackTargetSearchState(
+            deadline=time.monotonic() + timeout / 1000,
+            is_uri_allowed=is_uri_allowed,
+        )
         target = self._try_uri(uri=uri, entry=None, state=state) or state.unverified
         if (target is None or target.info is None) and state.remaining() <= 0:
             logger.debug(
@@ -180,8 +193,8 @@ class MediaReader:
     ) -> PlaybackTarget | None:
         if state.remaining() <= 0:
             return None
-        if uri in state.seen:
-            logger.debug("Skipping %s: it was tried before", uri)
+        if skip_reason := state.skip_reason(uri):
+            logger.debug("Skipping %s: %s", uri, skip_reason)
             return None
         state.seen.add(uri)
 
@@ -234,8 +247,16 @@ class MediaReader:
 @dataclasses.dataclass
 class _PlaybackTargetSearchState:
     deadline: float
+    is_uri_allowed: Callable[[Uri], bool] | None
     seen: set[Uri] = dataclasses.field(default_factory=set)
     unverified: PlaybackTarget | None = None
+
+    def skip_reason(self, uri: Uri) -> str | None:
+        if uri in self.seen:
+            return "it was tried before"
+        if self.is_uri_allowed is not None and not self.is_uri_allowed(uri):
+            return "it is not allowed"
+        return None
 
     def remaining(self) -> DurationMs:
         return DurationMs(max(int((self.deadline - time.monotonic()) * 1000), 0))

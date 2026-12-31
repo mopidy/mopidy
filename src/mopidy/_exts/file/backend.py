@@ -40,5 +40,7 @@ class FilePlaybackProvider(backend.PlaybackProvider):
 
     @override
     def translate_uri(self, uri: Uri) -> Uri | None:
-        target = self.backend._media_reader.find_playback_target(uri)
+        target = self.backend._media_reader.find_playback_target(
+            uri, is_uri_allowed=None
+        )
         return target.uri if target else None
