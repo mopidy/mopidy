@@ -5,8 +5,10 @@ import pytest
 from pytest_mock import MockerFixture
 
 from mopidy._exts.stream import actor
+from mopidy._lib import paths
 from mopidy.media import MediaInfo, MediaReader, PlaybackTarget
 from mopidy.models import Track
+from tests import path_to_data_dir
 
 PLAYLIST_URI = "http://example.com/listen.m3u"
 STREAM_URI = "http://example.com/stream.mp3"
@@ -49,7 +51,7 @@ def test_translate_uri_gives_the_playback_target(provider, media_reader):
     result = provider.translate_uri(PLAYLIST_URI)
 
     media_reader.find_playback_target.assert_called_once_with(
-        PLAYLIST_URI, is_uri_allowed=None
+        PLAYLIST_URI, is_uri_allowed=mock.ANY
     )
     assert result == STREAM_URI
 
@@ -72,6 +74,16 @@ def test_translate_uri_gives_none_if_no_playback_target_is_found(
     result = provider.translate_uri(PLAYLIST_URI)
 
     assert result is None
+
+
+def test_translate_uri_does_not_give_playlist_entry_with_scheme_not_in_protocols(
+    config, httpx_mock
+):
+    file_uri = paths.path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
+    httpx_mock.add_response(url=PLAYLIST_URI, text=f"#EXTM3U\n{file_uri}\n")
+    provider = actor.StreamBackend(config=config).playback
+
+    assert provider.translate_uri(PLAYLIST_URI) is None
 
 
 def test_translate_uri_ignores_unknown_scheme(provider, media_reader):
