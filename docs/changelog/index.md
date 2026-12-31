@@ -24,6 +24,23 @@ For older releases, see:
   playlist to read the tags of and play any audio file that the Mopidy process
   can read. The raw file content was not exposed. (GHSA-w45w-phmh-hmj2, !2425)
 
+- M3U extension: Keep the full name when a playlist is renamed to a name with a
+  dot. Before, a rename to "Vol. 2" gave the name "Vol", and replaced an
+  existing playlist "Vol". (#2411, !2412)
+
+- Audio: Fix a `SystemError` from an `OverflowError` on 32-bit platforms with
+  PyGObject 3.50, the version in Debian 13. GStreamer's extended bus message
+  types, such as the `STREAM_COLLECTION` messages from HLS streams, caused it.
+  Mopidy now ignores these messages. (#2030, !2359)
+
+- Audio: Keep all bytes of the embedded images in the current tags. Before, a
+  debug log message cut each bytes value in the tags to 10 bytes, also when debug
+  logging was off. (!2344)
+
+- Core: In single and repeat mode with consume mode on, play the next track when
+  a track ends. Before, core played the same track again, but consume mode had
+  removed it from the tracklist. (!2356)
+
 ## v4.0.5 (2026-10-16)
 
 - File extension: Reject `file://` URIs outside of `file/media_dirs` in

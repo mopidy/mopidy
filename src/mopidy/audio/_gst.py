@@ -179,6 +179,15 @@ class _Handler:
         self._event_handler_id = None
 
     def on_message(self, _bus: Gst.Bus, msg: Gst.Message) -> None:  # noqa: C901
+        # Extended message types have the `Gst.MessageType.EXTENDED` bit (2³¹)
+        # set. On 32-bit platforms with PyGObject < 3.51.0, comparing such a
+        # type with a `Gst.MessageType` member leaves an `OverflowError` set,
+        # and the next C call fails. We use none of these types, so we ignore
+        # them with integer arithmetic only.
+        # See https://github.com/mopidy/mopidy/issues/2030.
+        if int(msg.type) & int(Gst.MessageType.EXTENDED):
+            return
+
         if msg.type == Gst.MessageType.STATE_CHANGED:
             if msg.src != self._element:
                 return
