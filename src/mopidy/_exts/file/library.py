@@ -1,25 +1,24 @@
+from __future__ import annotations
+
 import logging
-import os
-import pathlib
 from collections.abc import Generator
-from typing import TypedDict, cast, override
+from typing import TYPE_CHECKING, cast, override
 
 from mopidy import backend
 from mopidy import config as config_lib
 from mopidy._lib import paths
-from mopidy.media import MediaReader
 from mopidy.models import Ref, Track
 from mopidy.types import Uri
 
 from . import Extension
 from .types import FileConfig
 
+if TYPE_CHECKING:
+    from mopidy.media import MediaReader
+
+    from .backend import FileBackend
+
 logger = logging.getLogger(__name__)
-
-
-class MediaDir(TypedDict):
-    path: pathlib.Path
-    name: str
 
 
 class FileLibraryProvider(backend.LibraryProvider):
@@ -28,9 +27,11 @@ class FileLibraryProvider(backend.LibraryProvider):
     # TODO: get_images that can pull from metadata and/or .folder.png etc?
     # TODO: handle playlists?
 
+    backend: FileBackend
+
     def __init__(
         self,
-        backend: backend.Backend,
+        backend: FileBackend,
         config: config_lib.Config,
         media_reader: MediaReader,
     ) -> None:
@@ -38,7 +39,6 @@ class FileLibraryProvider(backend.LibraryProvider):
 
         ext_config = cast(FileConfig, config[Extension.ext_name])
 
-        self._media_dirs = list(self._get_media_dirs(config))
         self._show_dotfiles = ext_config["show_dotfiles"]
         self._excluded_file_extensions = tuple(
             file_ext.lower() for file_ext in ext_config["excluded_file_extensions"]
@@ -58,7 +58,7 @@ class FileLibraryProvider(backend.LibraryProvider):
         if str(local_path) == "root":
             return list(self._get_media_dirs_refs())
 
-        if not self._is_in_basedir(local_path):
+        if not self.backend._media_dirs.contains(local_path):
             logger.warning(
                 "Rejected attempt to browse path (%s) outside dirs defined "
                 "in file/media_dirs config.",
@@ -86,7 +86,7 @@ class FileLibraryProvider(backend.LibraryProvider):
                 logger.debug("Ignoring symlink: %s", uri)
                 continue
 
-            if not self._is_in_basedir(child_path):
+            if not self.backend._media_dirs.contains(child_path):
                 logger.debug("Ignoring symlink to outside base dir: %s", uri)
                 continue
 
@@ -107,7 +107,7 @@ class FileLibraryProvider(backend.LibraryProvider):
         logger.debug("Looking up file URI: %s", uri)
         local_path = paths.uri_to_path(uri)
 
-        if not self._is_in_basedir(local_path):
+        if not self.backend._media_dirs.contains(local_path):
             logger.warning(
                 "Rejected attempt to look up path (%s) outside dirs defined "
                 "in file/media_dirs config.",
@@ -130,50 +130,18 @@ class FileLibraryProvider(backend.LibraryProvider):
         return [track]
 
     def _get_root_directory(self) -> Ref | None:
-        if not self._media_dirs:
+        media_dirs = list(self.backend._media_dirs)
+        if not media_dirs:
             return None
-        if len(self._media_dirs) == 1:
-            uri = paths.path_to_uri(self._media_dirs[0]["path"])
+        if len(media_dirs) == 1:
+            uri = paths.path_to_uri(media_dirs[0].path)
         else:
             uri = Uri("file:root")
         return Ref.directory(name="Files", uri=uri)
 
-    def _get_media_dirs(self, config: config_lib.Config) -> Generator[MediaDir]:
-        for entry in config["file"]["media_dirs"]:
-            media_dir_split = [part.strip() for part in entry.split("|", 1)]
-            local_path = paths.expand_path(media_dir_split[0])
-
-            if local_path is None:
-                logger.debug(
-                    "Failed expanding path (%s) from file/media_dirs config value.",
-                    media_dir_split[0],
-                )
-                continue
-            elif not local_path.is_dir():
-                logger.warning(
-                    "%s is not a directory. Please create the directory or "
-                    "update the file/media_dirs config value.",
-                    local_path.as_uri(),
-                )
-                continue
-
-            if len(media_dir_split) == 2:
-                name = media_dir_split[1]
-            else:
-                # TODO: MPD client should accept `/` in dir name
-                name = media_dir_split[0].replace(os.sep, "+")
-
-            yield MediaDir(path=local_path, name=name)
-
     def _get_media_dirs_refs(self) -> Generator[Ref]:
-        for media_dir in self._media_dirs:
+        for media_dir in self.backend._media_dirs:
             yield Ref.directory(
-                name=media_dir["name"],
-                uri=paths.path_to_uri(media_dir["path"]),
+                name=media_dir.name,
+                uri=paths.path_to_uri(media_dir.path),
             )
-
-    def _is_in_basedir(self, local_path: pathlib.Path) -> bool:
-        return any(
-            paths.is_path_inside_base_dir(local_path, media_dir["path"])
-            for media_dir in self._media_dirs
-        )

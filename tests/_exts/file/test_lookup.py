@@ -106,3 +106,10 @@ def test_lookup_of_empty_playlist_document(provider, tmp_path):
     assert track.uri == playlist_uri
     assert track.length is None
     assert track.name == "empty.pls"
+
+
+def test_lookup_rejects_file_outside_media_dirs(provider, tmp_path, caplog):
+    path = tmp_path.parent / "secret.ogg"
+
+    assert provider.lookup(paths.path_to_uri(path)) == []
+    assert "Rejected attempt to look up path" in caplog.text

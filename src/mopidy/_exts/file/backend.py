@@ -9,6 +9,7 @@ from mopidy.media import MediaReader
 from mopidy.types import DurationMs, Uri, UriScheme
 
 from . import library
+from .media_dirs import MediaDirs
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +19,7 @@ class FileBackend(pykka.ThreadingActor, backend.Backend):
 
     def __init__(self, *, config: Config) -> None:
         super().__init__(config=config)
+        self._media_dirs = MediaDirs(config)
         self._media_reader = MediaReader.create(
             config=config,
             timeout=DurationMs(config["file"]["metadata_timeout"]),
