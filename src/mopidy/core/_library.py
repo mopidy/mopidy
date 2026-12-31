@@ -118,7 +118,7 @@ class LibraryController:
         with _backend_error_handling(backend):
             result = backend.library.browse(uri).get()
             validation.check_instances(result, Ref)
-            return result
+            return list(result)
 
         return []
 
@@ -172,7 +172,7 @@ class LibraryController:
                     result.update(values)
         return result
 
-    def get_images(self, uris: Iterable[Uri]) -> dict[Uri, tuple[Image, ...]]:
+    def get_images(self, uris: Iterable[Uri]) -> dict[Uri, list[Image]]:
         """Lookup the images for the given URIs.
 
         Backends can use this to return image URIs for any URI they know about
@@ -193,7 +193,7 @@ class LibraryController:
             if backend_uris
         }
 
-        results: dict[Uri, tuple[Image, ...]] = dict.fromkeys(uris, ())
+        results: dict[Uri, list[Image]] = {uri: [] for uri in uris}
         for backend, future in futures.items():
             with _backend_error_handling(backend):
                 if future.get() is None:
@@ -204,7 +204,7 @@ class LibraryController:
                         msg = f"Got unknown image URI: {uri}"
                         raise exceptions.ValidationError(msg)
                     validation.check_instances(images, Image)
-                    results[uri] += tuple(images)
+                    results[uri].extend(images)
         return results
 
     def get_image_data(self, *, uri: Uri, image_uri: Uri) -> ImageData | None:
@@ -272,8 +272,12 @@ class LibraryController:
     def lookup(self, uris: Iterable[Uri]) -> dict[Uri, list[Track]]:
         """Lookup the given URIs.
 
-        If the URI expands to multiple tracks, the returned list will contain
+        The lookup result is a dictionary mapping the provided URIs to lists of
+        tracks. If the URI expands to multiple tracks, the list will contain
         them all.
+
+        Unknown URIs or URIs the corresponding backend couldn't find anything
+        for will simply return an empty list for that URI.
 
         Args:
             uris: Track URIs.
@@ -294,7 +298,7 @@ class LibraryController:
                     validation.check_instance(result, Mapping)
                     for uri, tracks in result.items():
                         validation.check_instances(tracks, Track)
-                        results[uri] = tracks
+                        results[uri] = list(tracks)
 
         return results
 

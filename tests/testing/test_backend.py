@@ -43,9 +43,7 @@ def test_set_images(server):
     images = [Image(uri="http://example.com/a.jpg", width=100)]
     server.backend.set_images(uri="dummy:a", images=images).get()
 
-    assert server.core.library.get_images(["dummy:a"]).get() == {
-        "dummy:a": tuple(images)
-    }
+    assert server.core.library.get_images(["dummy:a"]).get() == {"dummy:a": images}
 
 
 def test_set_image_data(server):
@@ -78,7 +76,7 @@ def test_image_data_with_no_result_is_none(server):
 
 def test_images_with_no_result_are_empty_and_log_no_warning(server, caplog):
     with caplog.at_level(logging.WARNING):
-        assert server.core.library.get_images(["dummy:x"]).get() == {"dummy:x": ()}
+        assert server.core.library.get_images(["dummy:x"]).get() == {"dummy:x": []}
 
     assert caplog.text == ""
 
