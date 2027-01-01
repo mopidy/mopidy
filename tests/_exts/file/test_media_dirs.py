@@ -1,3 +1,5 @@
+import pathlib
+
 import pytest
 
 from mopidy._exts.file.media_dirs import MediaDir, MediaDirs
@@ -12,7 +14,7 @@ from tests import path_to_data_dir
         f"{path_to_data_dir('')} | My Music",
     ],
 )
-def test_whitespace_is_stripped(entry) -> None:
+def test_whitespace_is_stripped(entry: str) -> None:
     media_dirs = MediaDirs(Config({"file": {"media_dirs": [entry]}}))
 
     assert list(media_dirs) == [MediaDir(path=path_to_data_dir(""), name="My Music")]
@@ -30,7 +32,7 @@ def test_whitespace_is_stripped(entry) -> None:
         ("secret.ogg", False),
     ],
 )
-def test_contains(tmp_path, path, expected) -> None:
+def test_contains(tmp_path: pathlib.Path, path: str, expected: bool) -> None:
     for name in ("media/song.ogg", "media/album/song.ogg", "media-2/song.ogg"):
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).touch()
@@ -41,7 +43,7 @@ def test_contains(tmp_path, path, expected) -> None:
     assert media_dirs.contains(tmp_path / path) is expected
 
 
-def test_contains_nothing_without_media_dirs(tmp_path) -> None:
+def test_contains_nothing_without_media_dirs(tmp_path: pathlib.Path) -> None:
     media_dirs = MediaDirs(Config({"file": {"media_dirs": []}}))
 
     assert media_dirs.contains(tmp_path) is False

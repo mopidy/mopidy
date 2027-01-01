@@ -1,5 +1,6 @@
 import io
 import pathlib
+from collections.abc import Iterable
 
 import pytest
 
@@ -11,13 +12,14 @@ from mopidy._exts.m3u.translator import (
     playlist,
 )
 from mopidy.models import Playlist, Ref, Track
+from mopidy.types import Uri
 
 
-def loads(s, basedir):
+def loads(s: str, basedir: pathlib.Path) -> list[Ref]:
     return translator.load_items(s.encode(), basedir, "utf-8")
 
 
-def dumps(items):
+def dumps(items: Iterable[Ref | Track]) -> str:
     fp = io.StringIO()
     translator.dump_items(items, fp)
     return fp.getvalue()
@@ -34,7 +36,7 @@ def dumps(items):
         ("/test.mp3", "file", "file:///test.mp3"),
     ],
 )
-def test_path_to_uri(path, scheme, expected) -> None:
+def test_path_to_uri(path: str, scheme: str | None, expected: str) -> None:
     if scheme is not None:
         assert path_to_uri(pathlib.Path(path), scheme) == expected
     else:
@@ -64,7 +66,7 @@ def test_utf8_path_to_uri() -> None:
         ("testæ.m3u", "testæ"),
     ],
 )
-def test_name_from_path(path, expected) -> None:
+def test_name_from_path(path: str, expected: str) -> None:
     assert translator.name_from_path(pathlib.Path(path)) == expected
 
 
@@ -81,9 +83,9 @@ def test_path_from_name() -> None:
         ("Test Playlist.m3u", ("m3u:Test%20Playlist.m3u", "Test Playlist")),
     ],
 )
-def test_path_to_ref(path, expected) -> None:
+def test_path_to_ref(path: str, expected: tuple[str, str]) -> None:
     result = path_to_ref(pathlib.Path(path))
-    assert Ref.playlist(uri=expected[0], name=expected[1]) == result
+    assert Ref.playlist(uri=Uri(expected[0]), name=expected[1]) == result
 
 
 @pytest.mark.parametrize(
@@ -102,20 +104,22 @@ def test_path_to_ref(path, expected) -> None:
         ),
     ],
 )
-def test_load_items(contents, basedir, expected) -> None:
+def test_load_items(
+    contents: str, basedir: str, expected: tuple[str, str | None] | None
+) -> None:
     result = loads(contents, pathlib.Path(basedir))
     if expected is not None:
-        assert [Ref.track(uri=expected[0], name=expected[1])] == result
+        assert [Ref.track(uri=Uri(expected[0]), name=expected[1])] == result
     else:
         assert result == []
 
 
 def test_dump_items() -> None:
     assert dumps([]) == ""
-    assert dumps([Ref.track(uri="file:///test.mp3", name=None)]) == (
+    assert dumps([Ref.track(uri=Uri("file:///test.mp3"), name=None)]) == (
         "file:///test.mp3\n"
     )
-    assert dumps([Ref.track(uri="file:///test.mp3", name="test")]) == (
+    assert dumps([Ref.track(uri=Uri("file:///test.mp3"), name="test")]) == (
         "#EXTM3U\n#EXTINF:-1,test\nfile:///test.mp3\n"
     )
     assert dumps([Track(uri="file:///test.mp3", name="test", length=42)]) == (
@@ -135,7 +139,7 @@ def test_playlist() -> None:
     assert playlist(path) == Playlist(uri="m3u:test.m3u", name="test")
     assert playlist(
         path,
-        [Ref.track(uri="file:///test.mp3", name="test")],
+        [Ref.track(uri=Uri("file:///test.mp3"), name="test")],
         1,
     ) == Playlist(
         uri="m3u:test.m3u",

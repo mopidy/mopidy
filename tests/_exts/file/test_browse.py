@@ -1,6 +1,10 @@
+from pathlib import Path
+
 import pytest
 
 from mopidy._lib import paths
+from mopidy.backend import LibraryProvider
+from mopidy.types import Uri
 from tests import path_to_data_dir
 
 
@@ -26,7 +30,12 @@ from tests import path_to_data_dir
         ),
     ],
 )
-def test_file_browse(provider, uri, expected_error, caplog) -> None:
+def test_file_browse(
+    provider: LibraryProvider,
+    uri: Uri,
+    expected_error: str | None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     result = provider.browse(uri)
 
     assert isinstance(result, list)
@@ -47,18 +56,19 @@ def test_file_browse(provider, uri, expected_error, caplog) -> None:
         (["|" + str(path_to_data_dir(""))], False),
     ],
 )
-def test_file_root_directory(provider, expected) -> None:
+def test_file_root_directory(provider: LibraryProvider, expected: bool | None) -> None:
     ref = provider.root_directory
     if expected is None:
         assert not ref
         return
+    assert ref is not None
     assert ref.name == "Files"
     assert (ref.uri == "file:root") == expected
 
 
 class TestSymlinks:
     @pytest.fixture
-    def media_dirs(self, tmp_path):
+    def media_dirs(self, tmp_path: Path) -> list[str]:
         media_dir = tmp_path / "media"
         media_dir.mkdir()
         (media_dir / "song.ogg").touch()
@@ -75,7 +85,7 @@ class TestSymlinks:
         ],
     )
     def test_browse_hides_symlinks_to_outside_media_dirs(
-        self, provider, tmp_path, expected
+        self, provider: LibraryProvider, tmp_path: Path, expected: list[str]
     ) -> None:
         result = provider.browse(paths.path_to_uri(tmp_path / "media"))
 
