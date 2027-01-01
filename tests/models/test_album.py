@@ -11,7 +11,7 @@ def test_uri() -> None:
     album = AlbumFactory.build(uri=uri)
     assert album.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        album.uri = None
+        album.uri = None  # ty: ignore[invalid-assignment]
 
 
 def test_name() -> None:
@@ -19,7 +19,7 @@ def test_name() -> None:
     album = AlbumFactory.build(name=name)
     assert album.name == name
     with pytest.raises(pydantic.ValidationError):
-        album.name = None
+        album.name = None  # ty: ignore[invalid-assignment]
 
 
 def test_artists() -> None:
@@ -27,7 +27,7 @@ def test_artists() -> None:
     album = AlbumFactory.build(artists=[artist])
     assert artist in album.artists
     with pytest.raises(pydantic.ValidationError):
-        album.artists = frozenset()
+        album.artists = frozenset()  # ty: ignore[invalid-assignment]
 
 
 def test_num_tracks() -> None:
@@ -35,7 +35,7 @@ def test_num_tracks() -> None:
     album = AlbumFactory.build(num_tracks=num_tracks)
     assert album.num_tracks == num_tracks
     with pytest.raises(pydantic.ValidationError):
-        album.num_tracks = None
+        album.num_tracks = None  # ty: ignore[invalid-assignment]
 
 
 def test_num_discs() -> None:
@@ -43,21 +43,21 @@ def test_num_discs() -> None:
     album = AlbumFactory.build(num_discs=num_discs)
     assert album.num_discs == num_discs
     with pytest.raises(pydantic.ValidationError):
-        album.num_discs = None
+        album.num_discs = None  # ty: ignore[invalid-assignment]
 
 
 @pytest.mark.parametrize("date", ["1977", "1977-01", "1977-01-01"])
-def test_date(date) -> None:
+def test_date(date: str) -> None:
     album = AlbumFactory.build(date=date)
     assert album.date == date
     with pytest.raises(pydantic.ValidationError):
-        album.date = None
+        album.date = None  # ty: ignore[invalid-assignment]
 
 
 @pytest.mark.parametrize(
     "date", ["77", "1977-1-1", "1977/01/01", "1977-01-01T00:00:00"]
 )
-def test_date_rejects_invalid(date) -> None:
+def test_date_rejects_invalid(date: str) -> None:
     with pytest.raises(pydantic.ValidationError):
         AlbumFactory.build(date=date)
 
@@ -67,7 +67,7 @@ def test_musicbrainz_id() -> None:
     album = AlbumFactory.build(musicbrainz_id=mb_id)
     assert album.musicbrainz_id == mb_id
     with pytest.raises(pydantic.ValidationError):
-        album.musicbrainz_id = None
+        album.musicbrainz_id = None  # ty: ignore[invalid-assignment]
 
 
 def test_invalid_kwarg() -> None:

@@ -10,7 +10,7 @@ def test_uri() -> None:
     ref = Ref.track(uri=Uri(uri), name="Foo")
     assert ref.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        ref.uri = Uri("")
+        ref.uri = Uri("")  # ty: ignore[invalid-assignment]
 
 
 def test_name() -> None:
@@ -18,7 +18,7 @@ def test_name() -> None:
     ref = Ref.track(uri=Uri("uri"), name=name)
     assert ref.name == name
     with pytest.raises(pydantic.ValidationError):
-        ref.name = None
+        ref.name = None  # ty: ignore[invalid-assignment]
 
 
 # TODO: add these for the more of the models?

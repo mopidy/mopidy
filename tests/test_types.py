@@ -1,3 +1,6 @@
+# Use of the deprecated types is the purpose of these tests.
+# ty: ignore[deprecated]
+
 import pytest
 
 from mopidy.models import Album
@@ -12,7 +15,7 @@ from mopidy.types import Date, DateOrYear, Year
         (Year, "1977"),
     ],
 )
-def test_deprecated_date_types_warn(cls, value) -> None:
+def test_deprecated_date_types_warn(cls: type[str], value: str) -> None:
     with pytest.warns(DeprecationWarning, match="Use ReleaseDate instead"):
         result = cls(value)
 

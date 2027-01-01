@@ -12,7 +12,7 @@ def test_tlid() -> None:
     tl_track = TlTrack(tlid=tlid, track=track)
     assert tl_track.tlid == tlid
     with pytest.raises(pydantic.ValidationError):
-        tl_track.tlid = TracklistId(124)
+        tl_track.tlid = TracklistId(124)  # ty: ignore[invalid-assignment]
 
 
 def test_track() -> None:
@@ -21,7 +21,7 @@ def test_track() -> None:
     tl_track = TlTrack(tlid=tlid, track=track)
     assert tl_track.track == track
     with pytest.raises(pydantic.ValidationError):
-        tl_track.track = TrackFactory.build()
+        tl_track.track = TrackFactory.build()  # ty: ignore[invalid-assignment]
 
 
 def test_positional_args() -> None:

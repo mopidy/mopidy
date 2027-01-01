@@ -14,4 +14,4 @@ def test_version_attribute_is_deprecated() -> None:
 
 def test_unknown_attribute_raises_attribute_error() -> None:
     with pytest.raises(AttributeError, match="no attribute 'foo'"):
-        _ = mopidy.foo  # ty: ignore[unresolved-attribute]
+        _ = mopidy.foo  # ty: ignore[missing-attribute]

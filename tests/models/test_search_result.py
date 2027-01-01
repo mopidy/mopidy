@@ -16,7 +16,7 @@ def test_uri() -> None:
     result = SearchResultFactory.build(uri=uri)
     assert result.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        result.uri = None
+        result.uri = None  # ty: ignore[invalid-assignment]
 
 
 def test_tracks() -> None:
@@ -24,7 +24,7 @@ def test_tracks() -> None:
     result = SearchResultFactory.build(tracks=tracks)
     assert list(result.tracks) == tracks
     with pytest.raises(pydantic.ValidationError):
-        result.tracks = ()
+        result.tracks = ()  # ty: ignore[invalid-assignment]
 
 
 def test_artists() -> None:
@@ -32,7 +32,7 @@ def test_artists() -> None:
     result = SearchResultFactory.build(artists=artists)
     assert list(result.artists) == artists
     with pytest.raises(pydantic.ValidationError):
-        result.artists = ()
+        result.artists = ()  # ty: ignore[invalid-assignment]
 
 
 def test_albums() -> None:
@@ -40,7 +40,7 @@ def test_albums() -> None:
     result = SearchResultFactory.build(albums=albums)
     assert list(result.albums) == albums
     with pytest.raises(pydantic.ValidationError):
-        result.albums = ()
+        result.albums = ()  # ty: ignore[invalid-assignment]
 
 
 def test_repr_without_results() -> None:

@@ -11,7 +11,7 @@ def test_uri() -> None:
     playlist = PlaylistFactory.build(uri=uri)
     assert playlist.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        playlist.uri = Uri("")
+        playlist.uri = Uri("")  # ty: ignore[invalid-assignment]
 
 
 def test_name() -> None:
@@ -19,7 +19,7 @@ def test_name() -> None:
     playlist = PlaylistFactory.build(name=name)
     assert playlist.name == name
     with pytest.raises(pydantic.ValidationError):
-        playlist.name = None
+        playlist.name = None  # ty: ignore[invalid-assignment]
 
 
 def test_tracks() -> None:
@@ -27,7 +27,7 @@ def test_tracks() -> None:
     playlist = PlaylistFactory.build(tracks=tracks)
     assert list(playlist.tracks) == tracks
     with pytest.raises(pydantic.ValidationError):
-        playlist.tracks = ()
+        playlist.tracks = ()  # ty: ignore[invalid-assignment]
 
 
 def test_length() -> None:
@@ -41,7 +41,7 @@ def test_last_modified() -> None:
     playlist = PlaylistFactory.build(last_modified=last_modified)
     assert playlist.last_modified == last_modified
     with pytest.raises(pydantic.ValidationError):
-        playlist.last_modified = None
+        playlist.last_modified = None  # ty: ignore[invalid-assignment]
 
 
 def test_with_new_uri() -> None:

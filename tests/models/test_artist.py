@@ -11,7 +11,7 @@ def test_uri() -> None:
     artist = ArtistFactory.build(uri=uri)
     assert artist.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        artist.uri = None
+        artist.uri = None  # ty: ignore[invalid-assignment]
 
 
 def test_name() -> None:
@@ -19,7 +19,7 @@ def test_name() -> None:
     artist = ArtistFactory.build(name=name)
     assert artist.name == name
     with pytest.raises(pydantic.ValidationError):
-        artist.name = None
+        artist.name = None  # ty: ignore[invalid-assignment]
 
 
 def test_musicbrainz_id() -> None:
@@ -27,7 +27,7 @@ def test_musicbrainz_id() -> None:
     artist = ArtistFactory.build(musicbrainz_id=mb_id)
     assert artist.musicbrainz_id == mb_id
     with pytest.raises(pydantic.ValidationError):
-        artist.musicbrainz_id = None
+        artist.musicbrainz_id = None  # ty: ignore[invalid-assignment]
 
 
 def test_invalid_kwarg() -> None:

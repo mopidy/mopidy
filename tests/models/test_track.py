@@ -11,7 +11,7 @@ def test_uri() -> None:
     track = TrackFactory.build(uri=uri)
     assert track.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        track.uri = Uri("")
+        track.uri = Uri("")  # ty: ignore[invalid-assignment]
 
 
 def test_name() -> None:
@@ -19,7 +19,7 @@ def test_name() -> None:
     track = TrackFactory.build(name=name)
     assert track.name == name
     with pytest.raises(pydantic.ValidationError):
-        track.name = None
+        track.name = None  # ty: ignore[invalid-assignment]
 
 
 def test_artists() -> None:
@@ -27,7 +27,7 @@ def test_artists() -> None:
     track = TrackFactory.build(artists=artists)
     assert set(track.artists) == set(artists)
     with pytest.raises(pydantic.ValidationError):
-        track.artists = frozenset()
+        track.artists = frozenset()  # ty: ignore[invalid-assignment]
 
 
 def test_composers() -> None:
@@ -35,7 +35,7 @@ def test_composers() -> None:
     track = TrackFactory.build(composers=artists)
     assert set(track.composers) == set(artists)
     with pytest.raises(pydantic.ValidationError):
-        track.composers = frozenset()
+        track.composers = frozenset()  # ty: ignore[invalid-assignment]
 
 
 def test_performers() -> None:
@@ -43,7 +43,7 @@ def test_performers() -> None:
     track = TrackFactory.build(performers=artists)
     assert set(track.performers) == set(artists)
     with pytest.raises(pydantic.ValidationError):
-        track.performers = frozenset()
+        track.performers = frozenset()  # ty: ignore[invalid-assignment]
 
 
 def test_album() -> None:
@@ -51,7 +51,7 @@ def test_album() -> None:
     track = TrackFactory.build(album=album)
     assert track.album == album
     with pytest.raises(pydantic.ValidationError):
-        track.album = AlbumFactory.build()
+        track.album = AlbumFactory.build()  # ty: ignore[invalid-assignment]
 
 
 def test_track_no() -> None:
@@ -59,7 +59,7 @@ def test_track_no() -> None:
     track = TrackFactory.build(track_no=track_no)
     assert track.track_no == track_no
     with pytest.raises(pydantic.ValidationError):
-        track.track_no = None
+        track.track_no = None  # ty: ignore[invalid-assignment]
 
 
 def test_disc_no() -> None:
@@ -67,21 +67,21 @@ def test_disc_no() -> None:
     track = TrackFactory.build(disc_no=disc_no)
     assert track.disc_no == disc_no
     with pytest.raises(pydantic.ValidationError):
-        track.disc_no = None
+        track.disc_no = None  # ty: ignore[invalid-assignment]
 
 
 @pytest.mark.parametrize("date", ["1977", "1977-01", "1977-01-01"])
-def test_date(date) -> None:
+def test_date(date: str) -> None:
     track = TrackFactory.build(date=date)
     assert track.date == date
     with pytest.raises(pydantic.ValidationError):
-        track.date = None
+        track.date = None  # ty: ignore[invalid-assignment]
 
 
 @pytest.mark.parametrize(
     "date", ["77", "1977-1-1", "1977/01/01", "1977-01-01T00:00:00"]
 )
-def test_date_rejects_invalid(date) -> None:
+def test_date_rejects_invalid(date: str) -> None:
     with pytest.raises(pydantic.ValidationError):
         TrackFactory.build(date=date)
 
@@ -91,7 +91,7 @@ def test_length() -> None:
     track = TrackFactory.build(length=length)
     assert track.length == length
     with pytest.raises(pydantic.ValidationError):
-        track.length = None
+        track.length = None  # ty: ignore[invalid-assignment]
 
 
 def test_bitrate() -> None:
@@ -99,7 +99,7 @@ def test_bitrate() -> None:
     track = TrackFactory.build(bitrate=bitrate)
     assert track.bitrate == bitrate
     with pytest.raises(pydantic.ValidationError):
-        track.bitrate = None
+        track.bitrate = None  # ty: ignore[invalid-assignment]
 
 
 def test_musicbrainz_id() -> None:
@@ -107,7 +107,7 @@ def test_musicbrainz_id() -> None:
     track = TrackFactory.build(musicbrainz_id=mb_id)
     assert track.musicbrainz_id == mb_id
     with pytest.raises(pydantic.ValidationError):
-        track.musicbrainz_id = None
+        track.musicbrainz_id = None  # ty: ignore[invalid-assignment]
 
 
 def test_repr_without_artists() -> None:

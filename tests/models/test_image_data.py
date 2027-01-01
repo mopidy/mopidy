@@ -14,7 +14,7 @@ def test_is_immutable() -> None:
     image_data = ImageData(data=b"x")
 
     with pytest.raises(pydantic.ValidationError):
-        image_data.data = b"y"
+        image_data.data = b"y"  # ty: ignore[invalid-assignment]
 
 
 def test_repr_does_not_include_data() -> None:
