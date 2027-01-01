@@ -1,16 +1,18 @@
 import threading
 from typing import ClassVar
 
+import pykka
 import pytest
 
 from mopidy import backend
+from mopidy.config import Config
 from mopidy.models import Track
-from mopidy.testing import DummyBackend, DummyServer
+from mopidy.testing import DummyBackend, DummyBackendProxy, DummyServer
 from mopidy.types import PlaybackState, Uri, UriScheme
-from tests.testing import TRACK_A, TRACK_B, play
+from tests.testing import TRACK_A, TRACK_B, CoreEventRecorder, play
 
 
-def test_end_stream_plays_the_next_track(server) -> None:
+def test_end_stream_plays_the_next_track(server: DummyServer) -> None:
     play(server, TRACK_A, TRACK_B)
     assert server.core.playback.get_current_track().get() == TRACK_A
 
@@ -20,7 +22,9 @@ def test_end_stream_plays_the_next_track(server) -> None:
     assert server.core.playback.get_state().get() == PlaybackState.PLAYING
 
 
-def test_end_stream_of_the_last_track_stops_playback(server, recorder) -> None:
+def test_end_stream_of_the_last_track_stops_playback(
+    server: DummyServer, recorder: pykka.ActorProxy[CoreEventRecorder]
+) -> None:
     play(server, TRACK_A)
 
     server.playback.end_stream()
@@ -31,7 +35,9 @@ def test_end_stream_of_the_last_track_stops_playback(server, recorder) -> None:
     assert "track_playback_ended" in recorder.get_event_names().get()
 
 
-def test_fail_track_makes_core_skip_to_the_next_track(server, recorder) -> None:
+def test_fail_track_makes_core_skip_to_the_next_track(
+    server: DummyServer, recorder: pykka.ActorProxy[CoreEventRecorder]
+) -> None:
     server.playback.fail_track(uri=TRACK_A.uri)
 
     play(server, TRACK_A, TRACK_B)
@@ -45,7 +51,9 @@ def test_fail_track_makes_core_skip_to_the_next_track(server, recorder) -> None:
     ]
 
 
-def test_fail_track_lets_the_stream_that_plays_pause_and_resume(server) -> None:
+def test_fail_track_lets_the_stream_that_plays_pause_and_resume(
+    server: DummyServer,
+) -> None:
     play(server, TRACK_A, TRACK_B)
     server.playback.fail_track(uri=TRACK_A.uri)
 
@@ -59,7 +67,9 @@ def test_fail_track_lets_the_stream_that_plays_pause_and_resume(server) -> None:
     assert server.core.playback.get_state().get() == PlaybackState.PLAYING
 
 
-def test_fail_track_makes_a_later_play_of_the_stream_that_plays_fail(server) -> None:
+def test_fail_track_makes_a_later_play_of_the_stream_that_plays_fail(
+    server: DummyServer,
+) -> None:
     play(server, TRACK_A, TRACK_B)
     server.playback.fail_track(uri=TRACK_A.uri)
 
@@ -70,7 +80,7 @@ def test_fail_track_makes_a_later_play_of_the_stream_that_plays_fail(server) -> 
 
 
 class TranslatingPlaybackProvider(backend.PlaybackProvider):
-    def translate_uri(self, uri):
+    def translate_uri(self, uri: Uri) -> Uri | None:
         if uri.endswith(":none"):
             return None
         return Uri(f"file:///music/{uri.split(':')[-1]}.mp3")
@@ -79,7 +89,7 @@ class TranslatingPlaybackProvider(backend.PlaybackProvider):
 class TranslatingBackend(DummyBackend):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme("translating")]
 
-    def __init__(self, config) -> None:
+    def __init__(self, config: Config) -> None:
         super().__init__(config)
         self.playback = TranslatingPlaybackProvider(backend=self)
 
@@ -90,7 +100,7 @@ TRANSLATING_NONE = Track(uri="translating:none", length=40000)
 
 
 def test_fail_track_with_a_backend_that_translates_uris() -> None:
-    with DummyServer(backend=TranslatingBackend) as server:
+    with DummyServer[DummyBackendProxy](backend=TranslatingBackend) as server:
         server.playback.fail_track(uri=TRANSLATING_A.uri)
 
         play(server, TRANSLATING_A, TRANSLATING_B)
@@ -99,7 +109,7 @@ def test_fail_track_with_a_backend_that_translates_uris() -> None:
 
 
 def test_fail_track_with_no_playback_target_does_nothing() -> None:
-    with DummyServer(backend=TranslatingBackend) as server:
+    with DummyServer[DummyBackendProxy](backend=TranslatingBackend) as server:
         server.playback.fail_track(uri=TRANSLATING_NONE.uri)
 
         play(server, TRANSLATING_NONE, TRANSLATING_B)
@@ -107,12 +117,14 @@ def test_fail_track_with_no_playback_target_does_nothing() -> None:
         assert server.core.playback.get_current_track().get() == TRANSLATING_B
 
 
-def test_fail_track_with_an_unknown_uri_scheme_raises(server) -> None:
+def test_fail_track_with_an_unknown_uri_scheme_raises(server: DummyServer) -> None:
     with pytest.raises(ValueError, match=r"'unknown:a'.*\['dummy'\]"):
         server.playback.fail_track(uri=Uri("unknown:a"))
 
 
-def test_end_stream_into_a_failed_track_stops_playback(server, recorder) -> None:
+def test_end_stream_into_a_failed_track_stops_playback(
+    server: DummyServer, recorder: pykka.ActorProxy[CoreEventRecorder]
+) -> None:
     play(server, TRACK_A, TRACK_B)
     server.playback.fail_track(uri=TRACK_B.uri)
 
@@ -127,7 +139,9 @@ def test_end_stream_into_a_failed_track_stops_playback(server, recorder) -> None
     ]
 
 
-def test_set_stream_metadata_sets_the_stream_title(server, recorder) -> None:
+def test_set_stream_metadata_sets_the_stream_title(
+    server: DummyServer, recorder: pykka.ActorProxy[CoreEventRecorder]
+) -> None:
     play(server, TRACK_A)
 
     server.playback.set_stream_metadata(title="Song")
@@ -137,7 +151,9 @@ def test_set_stream_metadata_sets_the_stream_title(server, recorder) -> None:
     assert recorder.get_event_names().get()[-1] == "stream_title_changed"
 
 
-def test_set_stream_metadata_with_no_title_clears_the_stream_title(server) -> None:
+def test_set_stream_metadata_with_no_title_clears_the_stream_title(
+    server: DummyServer,
+) -> None:
     play(server, TRACK_A)
     server.playback.set_stream_metadata(title="Song")
 
@@ -152,12 +168,12 @@ def test_set_stream_metadata_acts_after_earlier_calls_to_core() -> None:
     gate = threading.Event()
 
     class GatedPlaybackProvider(backend.PlaybackProvider):
-        def translate_uri(self, uri):
+        def translate_uri(self, uri: Uri) -> Uri | None:
             gate.wait(timeout=5)
             return uri
 
     class GatedBackend(DummyBackend):
-        def __init__(self, config) -> None:
+        def __init__(self, config: Config) -> None:
             super().__init__(config)
             self.playback = GatedPlaybackProvider(backend=self)
 

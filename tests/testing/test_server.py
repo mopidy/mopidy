@@ -12,11 +12,13 @@ from mopidy import backend, exceptions
 from mopidy.config import Config
 from mopidy.models import Track
 from mopidy.testing import DummyBackend, DummyServer
-from mopidy.types import Uri, UriScheme
-from tests.testing import TRACK_A, TRACK_B, play
+from mopidy.types import Percentage, Uri, UriScheme
+from tests.testing import TRACK_A, TRACK_B, CoreEventRecorder, play
 
 
-def test_wait_for_core_puts_core_events_in_the_inbox_of_listeners(recorder) -> None:
+def test_wait_for_core_puts_core_events_in_the_inbox_of_listeners(
+    recorder: pykka.ActorProxy[CoreEventRecorder],
+) -> None:
     lookup_started = threading.Event()
     release_lookup = threading.Event()
 
@@ -32,7 +34,7 @@ def test_wait_for_core_puts_core_events_in_the_inbox_of_listeners(recorder) -> N
             self.library = BlockingLibraryProvider(backend=self)
 
     with DummyServer(backend=BlockingLookupBackend) as server:
-        server.core.tracklist.add(uris=["dummy:a"])
+        server.core.tracklist.add(uris=[Uri("dummy:a")])
         lookup_started.wait()
         server.core.tracklist.set_consume(value=True)
         release_lookup.set()
@@ -92,7 +94,7 @@ def test_config_is_merged_over_the_core_defaults() -> None:
         assert server.config["dummy"] == {"x": 1}
 
 
-def test_config_is_read_only(server) -> None:
+def test_config_is_read_only(server: DummyServer) -> None:
     with pytest.raises(TypeError):
         server.config["core"]["restore_state"] = True  # pyright: ignore[reportIndexIssue]
 
@@ -141,7 +143,7 @@ def test_backend_that_takes_audio_gives_a_deprecation_warning() -> None:
 
 def test_core_has_no_mixer_if_mixer_is_false() -> None:
     with DummyServer(mixer=False) as server:
-        assert server.core.mixer.set_volume(50).get() is False
+        assert server.core.mixer.set_volume(Percentage(50)).get() is False
         assert server.core.mixer.set_mute(True).get() is False
         assert server.core.mixer.get_volume().get() is None
         assert server.core.mixer.get_mute().get() is None

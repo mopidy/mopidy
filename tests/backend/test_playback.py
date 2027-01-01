@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from mopidy import backend
@@ -25,7 +27,9 @@ def test_audio_argument_warns_at_caller() -> None:
         ("get_time_position", ()),
     ],
 )
-def test_method_without_audio_actor_raises_runtime_error(method, args) -> None:
+def test_method_without_audio_actor_raises_runtime_error(
+    method: str, args: tuple[Any, ...]
+) -> None:
     provider = backend.PlaybackProvider(backend=None)  # ty: ignore[invalid-argument-type]
 
     with pytest.raises(RuntimeError, match="DummyServer"):
