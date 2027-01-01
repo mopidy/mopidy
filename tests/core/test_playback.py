@@ -1,21 +1,25 @@
-from typing import ClassVar
+from collections.abc import Callable
+from typing import Any, ClassVar, cast
 from unittest import mock
 
 import pykka
 import pytest
 
 from mopidy import backend, core
+from mopidy.audio import AudioProxy
+from mopidy.backend import BackendProxy
+from mopidy.config import Config
 from mopidy.core._state_storage import (
     PlaybackControllerState,
     TracklistControllerState,
 )
 from mopidy.models import TlTrack, Track
-from mopidy.types import PlaybackState, TracklistId
+from mopidy.types import DurationMs, PlaybackState, TracklistId, Uri
 from tests.core import dummy_audio, dummy_backend
 
 
 class MyTestPlaybackProvider(backend.PlaybackProvider):
-    def __init__(self, audio, backend) -> None:
+    def __init__(self, audio: AudioProxy, backend: backend.Backend) -> None:
         super().__init__(audio, backend)
         self._call_limit = 10
         self._call_count = 0
@@ -25,14 +29,14 @@ class MyTestPlaybackProvider(backend.PlaybackProvider):
         self._call_count = 0
         self._call_onetime = False
 
-    def is_call_limit_reached(self):
+    def is_call_limit_reached(self) -> bool:
         return self._call_count > self._call_limit
 
-    def _translate_uri_call_limit(self, uri):
+    def _translate_uri_call_limit(self, uri: Uri) -> Uri | None:
         self._call_count += 1
         if self._call_count > self._call_limit:
             # return any url (not 'None') to stop the endless loop
-            return "assert: call limit reached"
+            return Uri("assert: call limit reached")
         if "limit_never" in uri:
             # unplayable
             return None
@@ -43,7 +47,7 @@ class MyTestPlaybackProvider(backend.PlaybackProvider):
             self._call_onetime = True
         return uri
 
-    def translate_uri(self, uri):
+    def translate_uri(self, uri: Uri) -> Uri | None:
         if "error" in uri:
             raise Exception(uri)
         if "unplayable" in uri:
@@ -54,27 +58,29 @@ class MyTestPlaybackProvider(backend.PlaybackProvider):
 
 
 class MyTestBackend(dummy_backend.DummyBackend):
-    def __init__(self, config, audio) -> None:
+    def __init__(self, config: Config, audio: AudioProxy) -> None:
         super().__init__(config, audio)
         self.playback = MyTestPlaybackProvider(audio=audio, backend=self)
 
 
 class BaseTest:
-    config: ClassVar[dict[str, dict[str, int]]] = {
-        "core": {"max_tracklist_length": 10000},
-    }
+    config: ClassVar[Config] = Config(
+        {
+            "core": {"max_tracklist_length": 10000},
+        }
+    )
     tracks: ClassVar[list[Track]] = [
         Track(uri="dummy:a", length=1234, name="foo"),
         Track(uri="dummy:b", length=1234),
         Track(uri="dummy:c", length=1234),
     ]
 
-    def setup_method(self, method) -> None:
+    def setup_method(self, method: Callable[..., None]) -> None:
         self.audio = dummy_audio.create_proxy(config=self.config, mixer=None)
         self.backend = MyTestBackend.start(audio=self.audio, config=self.config).proxy()
         self.core = core.Core(
-            audio=self.audio,
-            backends=[self.backend],
+            audio=cast(AudioProxy, self.audio),
+            backends=[cast(BackendProxy, self.backend)],
             config=self.config,
         )
         self.playback = self.core.playback
@@ -84,11 +90,11 @@ class BaseTest:
 
         self.add_to_tracklist(*self.tracks)
 
-        self.events = []
+        self.events: list[tuple[str, dict[str, Any]]] = []
         self.patcher = mock.patch("mopidy.audio._listener.AudioListener.send")
         self.send_mock = self.patcher.start()
 
-        def send(event, **kwargs) -> None:
+        def send(event: str, **kwargs: Any) -> None:
             self.events.append((event, kwargs))
 
         self.send_mock.side_effect = send
@@ -109,14 +115,14 @@ class BaseTest:
         ]
         return self.core.tracklist.add(uris=uris, at_position=at_position)
 
-    def replay_events(self, until=None) -> None:
+    def replay_events(self, until: str | None = None) -> None:
         while self.events:
             if self.events[0][0] == until:
                 break
             event, kwargs = self.events.pop(0)
             self.core.on_event(event, **kwargs)
 
-    def trigger_about_to_finish(self, replay_until=None) -> None:
+    def trigger_about_to_finish(self, replay_until: str | None = None) -> None:
         self.replay_events()
         callback = self.audio.get_about_to_finish_callback().get()
         callback()
@@ -225,7 +231,14 @@ class TestNextHandling(BaseTest):
         ],
     )
     def test_next_all_modes(
-        self, *, repeat, random, single, consume, index, result
+        self,
+        *,
+        repeat: bool,
+        random: bool,
+        single: bool,
+        consume: bool,
+        index: int,
+        result: int | None,
     ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
@@ -330,7 +343,7 @@ class TestPreviousHandling(BaseTest):
         ],
     )
     def test_previous_without_random(
-        self, *, repeat, single, consume, index, result
+        self, *, repeat: bool, single: bool, consume: bool, index: int, result: int
     ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
@@ -350,7 +363,7 @@ class TestPreviousHandling(BaseTest):
     @pytest.mark.parametrize("repeat", [False, True], ids="repeat={}".format)
     @pytest.mark.parametrize("index", [0, 1, 2], ids="index={}".format)
     def test_previous_with_random_starts_current_track_again(
-        self, *, repeat, single, consume, index
+        self, *, repeat: bool, single: bool, consume: bool, index: int
     ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
@@ -629,7 +642,7 @@ class TestConsumeHandling(BaseTest):
         self.replay_events()
         current_tl_tracks = []
 
-        def send(event, **_kwargs) -> None:
+        def send(event: str, **_kwargs: Any) -> None:
             if event == "tracklist_changed":
                 current_tl_tracks.append(self.core.playback.get_current_tl_track())
 
@@ -902,7 +915,9 @@ class TestCurrentAndPendingTlTrack(BaseTest):
         self.replay_events()
 
         self.trigger_about_to_finish(replay_until="stream_changed")
-        assert self.playback._pending_tl_track.track.uri == "dummy:b"
+        pending_tl_track = self.playback._pending_tl_track
+        assert pending_tl_track is not None
+        assert pending_tl_track.track.uri == "dummy:b"
 
     def test_pending_tl_track_after_stream_changed(self) -> None:
         self.trigger_about_to_finish()
@@ -912,13 +927,17 @@ class TestCurrentAndPendingTlTrack(BaseTest):
         self.core.playback.play()
         self.replay_events()
         self.trigger_about_to_finish(replay_until="stream_changed")
-        assert self.playback.get_current_track().uri == "dummy:a"
+        current_track = self.playback.get_current_track()
+        assert current_track is not None
+        assert current_track.uri == "dummy:a"
 
     def test_current_tl_track_after_stream_changed(self) -> None:
         self.core.playback.play()
         self.replay_events()
         self.trigger_about_to_finish()
-        assert self.playback.get_current_track().uri == "dummy:b"
+        current_track = self.playback.get_current_track()
+        assert current_track is not None
+        assert current_track.uri == "dummy:b"
 
     def test_current_tl_track_after_end_of_stream(self) -> None:
         self.core.playback.play()
@@ -948,7 +967,9 @@ class TestPauseAndResume(BaseTest):
 class TestEventEmission(BaseTest):
     maxDiff = None
 
-    def test_play_when_stopped_emits_events(self, listener_send_mock) -> None:
+    def test_play_when_stopped_emits_events(
+        self, listener_send_mock: mock.Mock
+    ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
@@ -963,7 +984,7 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[0]),
         ]
 
-    def test_play_when_paused_emits_events(self, listener_send_mock) -> None:
+    def test_play_when_paused_emits_events(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
@@ -990,7 +1011,9 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[1]),
         ]
 
-    def test_play_when_playing_emits_events(self, listener_send_mock) -> None:
+    def test_play_when_playing_emits_events(
+        self, listener_send_mock: mock.Mock
+    ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
@@ -1014,13 +1037,13 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[2]),
         ]
 
-    def test_pause_emits_events(self, listener_send_mock) -> None:
+    def test_pause_emits_events(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         listener_send_mock.reset_mock()
 
         self.core.playback.pause()
@@ -1038,14 +1061,14 @@ class TestEventEmission(BaseTest):
             ),
         ]
 
-    def test_resume_emits_events(self, listener_send_mock) -> None:
+    def test_resume_emits_events(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
 
         self.core.playback.pause()
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         listener_send_mock.reset_mock()
 
         self.core.playback.resume()
@@ -1063,12 +1086,12 @@ class TestEventEmission(BaseTest):
             ),
         ]
 
-    def test_stop_emits_events(self, listener_send_mock) -> None:
+    def test_stop_emits_events(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
         listener_send_mock.reset_mock()
 
@@ -1088,12 +1111,12 @@ class TestEventEmission(BaseTest):
             ),
         ]
 
-    def test_next_emits_events(self, listener_send_mock) -> None:
+    def test_next_emits_events(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
         listener_send_mock.reset_mock()
 
@@ -1114,7 +1137,7 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[1]),
         ]
 
-    def test_next_when_paused_stays_paused(self, listener_send_mock) -> None:
+    def test_next_when_paused_stays_paused(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
@@ -1148,14 +1171,14 @@ class TestEventEmission(BaseTest):
         ]
 
     def test_next_emits_events_when_consume_mode_is_enabled(
-        self, listener_send_mock
+        self, listener_send_mock: mock.Mock
     ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.tracklist.set_consume(True)
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
         listener_send_mock.reset_mock()
 
@@ -1177,7 +1200,9 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[1]),
         ]
 
-    def test_gapless_track_change_emits_events(self, listener_send_mock) -> None:
+    def test_gapless_track_change_emits_events(
+        self, listener_send_mock: mock.Mock
+    ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
@@ -1200,20 +1225,20 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[1]),
         ]
 
-    def test_seek_emits_seeked_event(self, listener_send_mock) -> None:
+    def test_seek_emits_seeked_event(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
         listener_send_mock.reset_mock()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
 
         listener_send_mock.assert_called_once_with("seeked", time_position=1000)
 
     def test_seek_to_pending_track_when_paused_stays_paused(
-        self, listener_send_mock
+        self, listener_send_mock: mock.Mock
     ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
@@ -1224,7 +1249,7 @@ class TestEventEmission(BaseTest):
         self.trigger_about_to_finish(replay_until="stream_changed")
         listener_send_mock.reset_mock()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
 
         assert self.core.playback.get_state() == PlaybackState.PAUSED
@@ -1244,14 +1269,18 @@ class TestEventEmission(BaseTest):
             mock.call("seeked", time_position=1000),
         ]
 
-    def test_seek_past_end_of_track_emits_events(self, listener_send_mock) -> None:
+    def test_seek_past_end_of_track_emits_events(
+        self, listener_send_mock: mock.Mock
+    ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
         listener_send_mock.reset_mock()
 
-        self.core.playback.seek(self.tracks[0].length * 5)
+        track_length = self.tracks[0].length
+        assert track_length is not None
+        self.core.playback.seek(DurationMs(track_length * 5))
         self.replay_events()
 
         assert listener_send_mock.mock_calls == [
@@ -1268,7 +1297,9 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[1]),
         ]
 
-    def test_seek_race_condition_emits_events(self, listener_send_mock) -> None:
+    def test_seek_race_condition_emits_events(
+        self, listener_send_mock: mock.Mock
+    ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[0].tlid)
@@ -1276,7 +1307,7 @@ class TestEventEmission(BaseTest):
         self.replay_events()
         listener_send_mock.reset_mock()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
 
         # When we trigger seek after an about to finish the other code that
@@ -1287,7 +1318,7 @@ class TestEventEmission(BaseTest):
             mock.call("seeked", time_position=1000),
         ]
 
-    def test_previous_emits_events(self, listener_send_mock) -> None:
+    def test_previous_emits_events(self, listener_send_mock: mock.Mock) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[1].tlid)
@@ -1311,7 +1342,9 @@ class TestEventEmission(BaseTest):
             mock.call("track_playback_started", tl_track=tl_tracks[0]),
         ]
 
-    def test_previous_when_paused_stays_paused(self, listener_send_mock) -> None:
+    def test_previous_when_paused_stays_paused(
+        self, listener_send_mock: mock.Mock
+    ) -> None:
         tl_tracks = self.core.tracklist.get_tl_tracks()
 
         self.core.playback.play(tl_tracks[1].tlid)
@@ -1351,7 +1384,7 @@ class TestUnplayableURI(BaseTest):
         Track(uri="dummy:b"),
     ]
 
-    def setup_method(self, method) -> None:
+    def setup_method(self, method: Callable[..., None]) -> None:
         super().setup_method(method)
 
         # No backend owns the first track, so a lookup by URI can not add it.
@@ -1401,7 +1434,7 @@ class TestUnplayableURI(BaseTest):
 
     def test_seek_fails_for_unplayable_track(self) -> None:
         self.core.playback._set_state(PlaybackState.PLAYING)
-        success = self.core.playback.seek(1000)
+        success = self.core.playback.seek(DurationMs(1000))
 
         assert not success
 
@@ -1412,7 +1445,7 @@ class TestDeprecatedSetState(BaseTest):
         self.replay_events()
 
         with pytest.deprecated_call():
-            self.core.playback.set_state(PlaybackState.STOPPED)
+            self.core.playback.set_state(PlaybackState.STOPPED)  # ty: ignore[deprecated]
 
         assert self.core.playback.get_state() == PlaybackState.STOPPED
         assert self.audio.state.get() == PlaybackState.STOPPED
@@ -1424,7 +1457,7 @@ class TestDeprecatedSetState(BaseTest):
         self.replay_events()
 
         with pytest.deprecated_call():
-            self.core.playback.set_state(PlaybackState.STOPPED)
+            self.core.playback.set_state(PlaybackState.STOPPED)  # ty: ignore[deprecated]
 
         assert self.core.playback.get_state() == PlaybackState.STOPPED
         assert self.audio.state.get() == PlaybackState.STOPPED
@@ -1434,7 +1467,7 @@ class TestDeprecatedSetState(BaseTest):
         self.replay_events()
 
         with pytest.deprecated_call():
-            self.core.playback.set_state(PlaybackState.PAUSED)
+            self.core.playback.set_state(PlaybackState.PAUSED)  # ty: ignore[deprecated]
 
         assert self.core.playback.get_state() == PlaybackState.PAUSED
         assert self.audio.state.get() == PlaybackState.PAUSED
@@ -1447,14 +1480,14 @@ class TestDeprecatedSetState(BaseTest):
         assert self.audio.state.get() == PlaybackState.PAUSED
 
         with pytest.deprecated_call():
-            self.core.playback.set_state(PlaybackState.PLAYING)
+            self.core.playback.set_state(PlaybackState.PLAYING)  # ty: ignore[deprecated]
 
         assert self.core.playback.get_state() == PlaybackState.PLAYING
         assert self.audio.state.get() == PlaybackState.PLAYING
 
     def test_playing_while_stopped_starts_playback(self) -> None:
         with pytest.deprecated_call():
-            self.core.playback.set_state(PlaybackState.PLAYING)
+            self.core.playback.set_state(PlaybackState.PLAYING)  # ty: ignore[deprecated]
         self.replay_events()
 
         assert self.core.playback.get_state() == PlaybackState.PLAYING
@@ -1469,7 +1502,9 @@ class TestDeprecatedSetState(BaseTest):
             (PlaybackState.PLAYING, PlaybackState.PLAYING),
         ],
     )
-    def test_other_changes_do_nothing(self, old_state, new_state) -> None:
+    def test_other_changes_do_nothing(
+        self, old_state: PlaybackState, new_state: PlaybackState
+    ) -> None:
         if old_state != PlaybackState.STOPPED:
             self.core.playback.play()
             self.replay_events()
@@ -1480,7 +1515,7 @@ class TestDeprecatedSetState(BaseTest):
 
         with mock.patch.object(core.CoreListener, "send") as listener_send_mock:
             with pytest.deprecated_call():
-                self.core.playback.set_state(new_state)
+                self.core.playback.set_state(new_state)  # ty: ignore[deprecated]
             self.replay_events()
 
         assert self.core.playback.get_state() == old_state
@@ -1495,7 +1530,7 @@ class TestSeek(BaseTest):
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
 
-        self.core.playback.seek(-100)  # Dummy audio doesn't progress time.
+        self.core.playback.seek(DurationMs(-100))  # Dummy audio doesn't progress time.
         assert self.core.playback.get_time_position() == 0
 
     def test_seek_fails_for_track_without_duration(self) -> None:
@@ -1506,7 +1541,7 @@ class TestSeek(BaseTest):
         self.core.playback.play()
         self.replay_events()
 
-        assert not self.core.playback.seek(1000)
+        assert not self.core.playback.seek(DurationMs(1000))
         assert self.core.playback.get_time_position() == 0
 
     def test_seek_play_stay_playing(self) -> None:
@@ -1515,7 +1550,7 @@ class TestSeek(BaseTest):
         self.core.playback.play(tl_tracks[0].tlid)
         self.replay_events()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         assert self.core.playback.get_state() == PlaybackState.PLAYING
 
     def test_seek_paused_stay_paused(self) -> None:
@@ -1527,7 +1562,7 @@ class TestSeek(BaseTest):
         self.core.playback.pause()
         self.replay_events()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         assert self.core.playback.get_state() == PlaybackState.PAUSED
 
     def test_seek_race_condition_after_about_to_finish(self) -> None:
@@ -1537,7 +1572,7 @@ class TestSeek(BaseTest):
         self.replay_events()
 
         self.trigger_about_to_finish(replay_until="stream_changed")
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
 
         current_tl_track = self.core.playback.get_current_tl_track()
@@ -1547,7 +1582,7 @@ class TestSeek(BaseTest):
         self.core.playback.stop()
         self.replay_events()
 
-        self.core.playback.seek(1000)
+        self.core.playback.seek(DurationMs(1000))
         self.replay_events()
         assert self.core.playback.get_state() == PlaybackState.PLAYING
 
@@ -1622,13 +1657,15 @@ class TestBug1871Regression(BaseTest):
         self.audio.trigger_fake_tags_changed({"title": ["baz"]}).get()
         self.replay_events()
 
-        assert self.playback.get_current_track().uri == "dummy:d"
+        current_track = self.playback.get_current_track()
+        assert current_track is not None
+        assert current_track.uri == "dummy:d"
         assert self.playback.get_stream_title() is None
 
 
 class TestBackendSelection:
-    def setup_method(self, method) -> None:
-        config = {"core": {"max_tracklist_length": 10000}}
+    def setup_method(self, method: Callable[..., None]) -> None:
+        config = Config({"core": {"max_tracklist_length": 10000}})
 
         self.backend1 = mock.Mock()
         self.backend1.uri_schemes.get.return_value = ["dummy1"]
@@ -1666,7 +1703,7 @@ class TestBackendSelection:
         if pending:
             self.core.stream_changed(uri=pending.track.uri)
         else:
-            self.core.stream_changed(uri=None)
+            self.core.stream_changed(uri=None)  # ty: ignore[invalid-argument-type]
 
     def test_play_selects_dummy1_backend(self) -> None:
         self.core.playback.play(self.tl_tracks[0].tlid)
@@ -1748,7 +1785,7 @@ class TestBackendSelection:
         self.core.playback.play(self.tl_tracks[0].tlid)
         self.trigger_stream_changed()
 
-        self.core.playback.seek(10000)
+        self.core.playback.seek(DurationMs(10000))
 
         self.playback1.seek.assert_called_once_with(10000)
         assert not self.playback2.seek.called
@@ -1757,7 +1794,7 @@ class TestBackendSelection:
         self.core.playback.play(self.tl_tracks[1].tlid)
         self.trigger_stream_changed()
 
-        self.core.playback.seek(10000)
+        self.core.playback.seek(DurationMs(10000))
 
         assert not self.playback1.seek.called
         self.playback2.seek.assert_called_once_with(10000)
@@ -1783,7 +1820,7 @@ class TestBackendSelection:
 
 class TestCorePlaybackWithOldBackend:
     def test_type_error_from_old_backend_does_not_crash_core(self) -> None:
-        config = {"core": {"max_tracklist_length": 10000}}
+        config = Config({"core": {"max_tracklist_length": 10000}})
 
         b = mock.Mock()
         b.actor_ref.actor_class.__name__ = "DummyBackend"
@@ -1795,14 +1832,14 @@ class TestCorePlaybackWithOldBackend:
         }
 
         c = core.Core(config, mixer=None, backends=[b])
-        c.tracklist.add(uris=["dummy1:a"])
+        c.tracklist.add(uris=[Uri("dummy1:a")])
         c.playback.play()  # No TypeError == test passed.
         b.playback.play.assert_called_once_with()
 
 
 class TestBug1177Regression:
     def test(self) -> None:
-        config = {"core": {"max_tracklist_length": 10000}}
+        config = Config({"core": {"max_tracklist_length": 10000}})
 
         b = mock.Mock()
         b.uri_schemes.get.return_value = ["dummy"]
@@ -1879,10 +1916,10 @@ class TestCorePlaybackSaveLoadState(BaseTest):
 
     def test_load_invalid_type(self) -> None:
         with pytest.raises(TypeError):
-            self.core.playback._load_state(state=11, coverage=None)
+            self.core.playback._load_state(state=11, coverage=None)  # ty: ignore[invalid-argument-type]
 
     def test_load_none(self) -> None:
-        self.core.playback._load_state(state=None, coverage=None)
+        self.core.playback._load_state(state=None, coverage=None)  # ty: ignore[invalid-argument-type]
 
 
 class TestBug1352Regression(BaseTest):
