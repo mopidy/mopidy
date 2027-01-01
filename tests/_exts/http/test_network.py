@@ -7,20 +7,22 @@ from pytest_mock import MockFixture
 from mopidy._exts.http import network
 
 
-def test_try_ipv6_socket_when_system_claims_no_ipv6_support(mocker: MockFixture):
+def test_try_ipv6_socket_when_system_claims_no_ipv6_support(
+    mocker: MockFixture,
+) -> None:
     mocker.patch("socket.has_ipv6", False)
 
     assert not network.try_ipv6_socket()
 
 
-def test_try_ipv6_socket_on_system_with_broken_ipv6(mocker: MockFixture):
+def test_try_ipv6_socket_on_system_with_broken_ipv6(mocker: MockFixture) -> None:
     mocker.patch("socket.has_ipv6", True)
     mocker.patch("socket.socket", side_effect=OSError())
 
     assert not network.try_ipv6_socket()
 
 
-def test_with_working_ipv6(mocker: MockFixture):
+def test_with_working_ipv6(mocker: MockFixture) -> None:
     mocker.patch("socket.has_ipv6", True)
     mocker.patch("socket.socket")
 
@@ -43,7 +45,7 @@ def test_get_systemd_sockets(
     mocker: MockFixture,
     fdnames: str | None,
     expected_fds: list[int],
-):
+) -> None:
     if fdnames is None:
         monkeypatch.delenv("LISTEN_FDNAMES", raising=False)
     else:
@@ -58,7 +60,7 @@ def test_get_systemd_sockets(
 
 def test_systemd_sockets_are_non_blocking(
     monkeypatch: pytest.MonkeyPatch, mocker: MockFixture
-):
+) -> None:
     monkeypatch.setenv("LISTEN_FDNAMES", "http")
     with socket.create_server(("127.0.0.1", 0)) as server:
         mocker.patch.object(network, "SYSTEMD_FIRST_FD", server.fileno())
@@ -72,7 +74,7 @@ def test_systemd_sockets_are_non_blocking(
 
 def test_format_hostname_prefixes_ipv4_addresses_when_ipv6_available(
     mocker: MockFixture,
-):
+) -> None:
     mocker.patch("mopidy._exts.http.network.has_ipv6", True)
 
     assert network.has_ipv6 is True
@@ -80,7 +82,9 @@ def test_format_hostname_prefixes_ipv4_addresses_when_ipv6_available(
     assert network.format_hostname("1.0.0.1") == "::ffff:1.0.0.1"
 
 
-def test_format_hostname_does_nothing_when_only_ipv4_available(mocker: MockFixture):
+def test_format_hostname_does_nothing_when_only_ipv4_available(
+    mocker: MockFixture,
+) -> None:
     mocker.patch("mopidy._exts.http.network.has_ipv6", False)
 
     assert network.has_ipv6 is False

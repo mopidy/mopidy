@@ -11,7 +11,7 @@ from mopidy._lib import paths
 from mopidy._lib.version import get_version
 
 
-def test_load_raw_config():
+def test_load_raw_config() -> None:
     config_loader = ConfigLoader.only_defaults(extensions=None)
 
     assert config_loader.raw_config == {
@@ -47,7 +47,7 @@ def test_load_raw_config():
     }
 
 
-def test_validate_config():
+def test_validate_config() -> None:
     config_loader = ConfigLoader.only_defaults(extensions=None)
     config_manager = config_loader.validate()
 
@@ -84,7 +84,7 @@ def test_validate_config():
     }
 
 
-def test_format_config():
+def test_format_config() -> None:
     config_loader = ConfigLoader.only_defaults(extensions=None)
     config_manager = config_loader.validate()
 
@@ -135,7 +135,7 @@ def test_format_config():
     ]
 
 
-def test_config_is_read_only():
+def test_config_is_read_only() -> None:
     config_loader = ConfigLoader.only_defaults(extensions=None)
     config_manager = config_loader.validate()
     config = config_manager.config
@@ -147,7 +147,7 @@ def test_config_is_read_only():
         config["core"]["max_tracklist_length"] = 20000
 
 
-def test_config_overrides():
+def test_config_overrides() -> None:
     config_loader = ConfigLoader(
         paths=[],
         overrides={
@@ -169,7 +169,7 @@ def test_config_overrides():
     assert config_manager.config["core"]["restore_state"] is True
 
 
-def test_config_errors():
+def test_config_errors() -> None:
     config_loader = ConfigLoader(
         paths=[],
         overrides={
@@ -193,7 +193,7 @@ def test_config_errors():
     )
 
 
-def test_validate_defaults_with_xdg_user_dir_fallbacks():
+def test_validate_defaults_with_xdg_user_dir_fallbacks() -> None:
     file_extension = FileExtension()
     m3u_extension = M3UExtension()
     extensions = ExtensionManager(

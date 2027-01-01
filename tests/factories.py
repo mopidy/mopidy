@@ -28,7 +28,7 @@ class ImageFactory(ModelFactory[Image]):
     __set_as_default_factory_for_type__ = True
     __faker__ = faker
 
-    uri: str = PostGenerated(
+    uri = PostGenerated(
         lambda field, values: faker.image_url(
             width=values["width"],
             height=values["height"],
@@ -104,7 +104,7 @@ class TlTrackFactory(ModelFactory[TlTrack]):
     __set_as_default_factory_for_type__ = True
     __faker__ = faker
 
-    tlid: int = Use(faker.random.randint, a=1, b=10_000)
+    tlid = Use(faker.random.randint, a=1, b=10_000)
     track = TrackFactory
 
 

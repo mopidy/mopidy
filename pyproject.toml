@@ -146,7 +146,6 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
-    "ANN",     # flake8-annotations
     "ARG",     # flake8-unused-arguments
     "D",       # pydocstyle
     "FBT",     # flake8-boolean-trap
@@ -228,8 +227,8 @@ dependency_groups = ["ruff"]
 commands = [["ruff", "format", "--check", "--diff", "{posargs:.}"]]
 
 [tool.tox.env.ty]
-dependency_groups = ["typing"]
-commands = [["ty", "check", "{posargs:src}"]]
+dependency_groups = ["tests", "typing"]
+commands = [["ty", "check", "{posargs:.}"]]
 
 [tool.tox.env.docs]
 dependency_groups = ["docs"]

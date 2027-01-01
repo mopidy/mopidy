@@ -26,7 +26,7 @@ from mopidy.config import types
         ("a\\nb", "a\nb"),
     ],
 )
-def test_decode(value, expected):
+def test_decode(value: bytes | str, expected: str) -> None:
     assert types.decode(value) == expected
 
 
@@ -42,11 +42,11 @@ def test_decode(value, expected):
         (b"a\nb", "a\\nb"),
     ],
 )
-def test_encode(value, expected):
+def test_encode(value: bytes | str, expected: str) -> None:
     assert types.encode(value) == expected
 
 
-def test_encode_decode_invalid_utf8():
+def test_encode_decode_invalid_utf8() -> None:
     data = b"\xc3\x00"  # invalid utf-8
 
     result = types.encode(types.decode(data))
@@ -56,14 +56,14 @@ def test_encode_decode_invalid_utf8():
 
 
 class TestDeprecated:
-    def test_deserialize_returns_deprecated_value(self):
+    def test_deserialize_returns_deprecated_value(self) -> None:
         cv = types.Deprecated()
 
         result = cv.deserialize(b"foobar")
 
         assert isinstance(result, types.DeprecatedValue)
 
-    def test_serialize_returns_deprecated_value(self):
+    def test_serialize_returns_deprecated_value(self) -> None:
         cv = types.Deprecated()
 
         result = cv.serialize("foobar")
@@ -72,7 +72,7 @@ class TestDeprecated:
 
 
 class TestString:
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.String()
 
         result = cv.deserialize(b" foo ")
@@ -81,28 +81,28 @@ class TestString:
         assert isinstance(result, str)
         assert not isinstance(result, types._TransformedValue)
 
-    def test_deserialize_decodes_utf8(self):
+    def test_deserialize_decodes_utf8(self) -> None:
         cv = types.String()
 
         result = cv.deserialize("æøå".encode())
 
         assert result == "æøå"
 
-    def test_deserialize_does_not_double_encode_unicode(self):
+    def test_deserialize_does_not_double_encode_unicode(self) -> None:
         cv = types.String()
 
         result = cv.deserialize("æøå")
 
         assert result == "æøå"
 
-    def test_deserialize_handles_escapes(self):
+    def test_deserialize_handles_escapes(self) -> None:
         cv = types.String(optional=True)
 
         result = cv.deserialize(b"a\\t\\nb")
 
         assert result == "a\t\nb"
 
-    def test_deserialize_enforces_choices(self):
+    def test_deserialize_enforces_choices(self) -> None:
         cv = types.String(choices=["foo", "bar", "baz"])
 
         assert cv.deserialize(b"foo") == "foo"
@@ -110,25 +110,25 @@ class TestString:
         with pytest.raises(ValueError):
             cv.deserialize(b"foobar")
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.String()
 
         with pytest.raises(ValueError):
             cv.deserialize(b"")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.String(optional=True)
 
         assert cv.deserialize(b"") is None
         assert cv.deserialize(b" ") is None
 
-    def test_deserialize_invalid_encoding(self):
+    def test_deserialize_invalid_encoding(self) -> None:
         cv = types.String()
         incorrectly_encoded_bytes = "æøå".encode("iso-8859-1")
 
         assert cv.deserialize(incorrectly_encoded_bytes) == "\udce6\udcf8\udce5"
 
-    def test_serialize_returns_text(self):
+    def test_serialize_returns_text(self) -> None:
         cv = types.String()
 
         result = cv.serialize("æøå")
@@ -136,16 +136,16 @@ class TestString:
         assert isinstance(result, str)
         assert result == "æøå"
 
-    def test_serialize_decodes_bytes(self):
+    def test_serialize_decodes_bytes(self) -> None:
         cv = types.String()
         bytes_string = "æøå".encode()
 
-        result = cv.serialize(bytes_string)
+        result = cv.serialize(bytes_string)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == bytes_string.decode()
 
-    def test_serialize_handles_escapes(self):
+    def test_serialize_handles_escapes(self) -> None:
         cv = types.String()
 
         result = cv.serialize("a\n\tb")
@@ -153,15 +153,15 @@ class TestString:
         assert isinstance(result, str)
         assert result == r"a\n\tb"
 
-    def test_serialize_none(self):
+    def test_serialize_none(self) -> None:
         cv = types.String()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
 
-    def test_deserialize_enforces_choices_optional(self):
+    def test_deserialize_enforces_choices_optional(self) -> None:
         cv = types.String(optional=True, choices=["foo", "bar", "baz"])
 
         assert cv.deserialize(b"") is None
@@ -180,7 +180,9 @@ class TestString:
             ("ABC123def456GHI789", "abc123def456ghi789"),
         ),
     )
-    def test_deserialize_utilises_transformer(self, original: str, transformed: str):
+    def test_deserialize_utilises_transformer(
+        self, original: str, transformed: str
+    ) -> None:
         cv = types.String(transformer=lambda value: value.lower())
 
         result = cv.deserialize(original)
@@ -200,7 +202,7 @@ class TestString:
             ("ABC123def456GHI789", "abc123def456ghi789"),
         ),
     )
-    def test_serialize_transformed_value(self, original: str, transformed: str):
+    def test_serialize_transformed_value(self, original: str, transformed: str) -> None:
         cv = types.String()
         transformed_value = types._TransformedValue(original, transformed)
 
@@ -211,7 +213,7 @@ class TestString:
 
 
 class TestSecret:
-    def test_deserialize_decodes_utf8(self):
+    def test_deserialize_decodes_utf8(self) -> None:
         cv = types.Secret()
 
         result = cv.deserialize("æøå".encode())
@@ -220,19 +222,19 @@ class TestSecret:
         assert not isinstance(result, types._TransformedValue)
         assert result == "æøå"
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.Secret()
 
         with pytest.raises(ValueError):
             cv.deserialize(b"")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.Secret(optional=True)
 
         assert cv.deserialize(b"") is None
         assert cv.deserialize(b" ") is None
 
-    def test_deserialize_utilises_transformer(self):
+    def test_deserialize_utilises_transformer(self) -> None:
         cv = types.Secret(
             transformer=lambda value: codecs.decode(value, encoding="rot13"),
         )
@@ -244,15 +246,15 @@ class TestSecret:
         assert result == "mopidy"
         assert result.original == "zbcvql"
 
-    def test_serialize_none(self):
+    def test_serialize_none(self) -> None:
         cv = types.Secret()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
 
-    def test_serialize_transformed_value(self):
+    def test_serialize_transformed_value(self) -> None:
         cv = types.Secret()
         transformed_value = types._TransformedValue("zbcvql", "mopidy")
 
@@ -262,7 +264,7 @@ class TestSecret:
         assert not isinstance(result, types._TransformedValue)
         assert result == "zbcvql"
 
-    def test_serialize_for_display_masks_value(self):
+    def test_serialize_for_display_masks_value(self) -> None:
         cv = types.Secret()
 
         result = cv.serialize("s3cret", display=True)
@@ -270,15 +272,15 @@ class TestSecret:
         assert isinstance(result, str)
         assert result == "********"
 
-    def test_serialize_none_for_display(self):
+    def test_serialize_none_for_display(self) -> None:
         cv = types.Secret()
 
-        result = cv.serialize(None, display=True)
+        result = cv.serialize(None, display=True)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
 
-    def test_serialize_transformed_value_for_display_masks_value(self):
+    def test_serialize_transformed_value_for_display_masks_value(self) -> None:
         cv = types.Secret()
         transformed_value = types._TransformedValue("zbcvql", "mopidy")
 
@@ -290,14 +292,14 @@ class TestSecret:
 
 
 class TestInteger:
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.Integer()
 
         assert cv.deserialize("123") == 123
         assert cv.deserialize("0") == 0
         assert cv.deserialize("-10") == -10
 
-    def test_deserialize_conversion_failure(self):
+    def test_deserialize_conversion_failure(self) -> None:
         cv = types.Integer()
 
         with pytest.raises(ValueError):
@@ -306,18 +308,18 @@ class TestInteger:
         with pytest.raises(ValueError):
             cv.deserialize("3.14")
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.Integer()
 
         with pytest.raises(ValueError):
             cv.deserialize("")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.Integer(optional=True)
 
         assert cv.deserialize("") is None
 
-    def test_deserialize_enforces_choices(self):
+    def test_deserialize_enforces_choices(self) -> None:
         cv = types.Integer(choices=[1, 2, 3])
 
         assert cv.deserialize("3") == 3
@@ -325,7 +327,7 @@ class TestInteger:
         with pytest.raises(ValueError):
             cv.deserialize("5")
 
-    def test_deserialize_enforces_minimum(self):
+    def test_deserialize_enforces_minimum(self) -> None:
         cv = types.Integer(minimum=10)
 
         assert cv.deserialize("15") == 15
@@ -333,7 +335,7 @@ class TestInteger:
         with pytest.raises(ValueError):
             cv.deserialize("5")
 
-    def test_deserialize_enforces_maximum(self):
+    def test_deserialize_enforces_maximum(self) -> None:
         cv = types.Integer(maximum=10)
 
         assert cv.deserialize("5") == 5
@@ -343,7 +345,7 @@ class TestInteger:
 
 
 class TestFloat:
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.Float()
 
         assert cv.deserialize("123") == 123.0
@@ -353,26 +355,26 @@ class TestFloat:
         assert cv.deserialize("123.45") == 123.45
         assert cv.deserialize("-456.78") == -456.78
 
-    def test_deserialize_conversion_failure(self):
+    def test_deserialize_conversion_failure(self) -> None:
         cv = types.Float()
 
         errmsg = re.escape("could not convert string to float")
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("asd")
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.Float()
 
         errmsg = "must be set"
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.Float(optional=True)
 
         assert cv.deserialize("") is None
 
-    def test_deserialize_enforces_minimum(self):
+    def test_deserialize_enforces_minimum(self) -> None:
         cv = types.Float(minimum=10)
 
         assert cv.deserialize("10.1") == 10.1
@@ -381,7 +383,7 @@ class TestFloat:
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("9.9")
 
-    def test_deserialize_enforces_maximum(self):
+    def test_deserialize_enforces_maximum(self) -> None:
         cv = types.Float(maximum=10)
 
         assert cv.deserialize("9.9") == 9.9
@@ -392,7 +394,7 @@ class TestFloat:
 
 
 class TestBoolean:
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.Boolean()
 
         for true in ("1", "yes", "true", "on"):
@@ -405,7 +407,7 @@ class TestBoolean:
             assert cv.deserialize(false.upper()) is False
             assert cv.deserialize(false.capitalize()) is False
 
-    def test_deserialize_conversion_failure(self):
+    def test_deserialize_conversion_failure(self) -> None:
         cv = types.Boolean()
 
         with pytest.raises(ValueError):
@@ -414,18 +416,18 @@ class TestBoolean:
         with pytest.raises(ValueError):
             cv.deserialize("sure")
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.Boolean()
 
         with pytest.raises(ValueError):
             cv.deserialize("")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.Boolean(optional=True)
 
         assert cv.deserialize("") is None
 
-    def test_serialize_true(self):
+    def test_serialize_true(self) -> None:
         cv = types.Boolean()
 
         result = cv.serialize(True)
@@ -433,7 +435,7 @@ class TestBoolean:
         assert isinstance(result, str)
         assert result == "true"
 
-    def test_serialize_false(self):
+    def test_serialize_false(self) -> None:
         cv = types.Boolean()
 
         result = cv.serialize(False)
@@ -441,29 +443,29 @@ class TestBoolean:
         assert isinstance(result, str)
         assert result == "false"
 
-    def test_serialize_none_as_false(self):
+    def test_serialize_none_as_false(self) -> None:
         # TODO: We should consider making `None` an invalid value, but we have
         # existing code that assumes it to work like False.
 
         cv = types.Boolean()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == "false"
 
-    def test_serialize_invalid_values(self):
+    def test_serialize_invalid_values(self) -> None:
         cv = types.Boolean()
 
         with pytest.raises(ValueError):
-            cv.serialize([])
+            cv.serialize([])  # ty: ignore[invalid-argument-type]
 
         with pytest.raises(ValueError):
-            cv.serialize("1")
+            cv.serialize("1")  # ty: ignore[invalid-argument-type]
 
 
 class TestPair:
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.Pair()
 
         result = cv.deserialize("foo|bar")
@@ -481,7 +483,7 @@ class TestPair:
         result = cv.deserialize("foo|bar|baz")
         assert result == ("foo", "bar|baz")
 
-    def test_deserialize_decodes_utf8(self):
+    def test_deserialize_decodes_utf8(self) -> None:
         cv = types.Pair()
 
         result = cv.deserialize("æ|å".encode())
@@ -496,27 +498,27 @@ class TestPair:
         result = cv.deserialize(" æ | øå \n".encode())
         assert result == ("æ", "øå")
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.Pair()
 
         errmsg = re.escape("must be set")
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.Pair(optional=True)
 
         assert cv.deserialize("") is None
         assert cv.deserialize(" ") is None
 
-    def test_deserialize_enforces_required_separator(self):
+    def test_deserialize_enforces_required_separator(self) -> None:
         cv = types.Pair()
 
         errmsg = "^" + re.escape("Config value must include '|' separator: abc") + "$"
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("abc")
 
-    def test_deserialize_respects_optional_separator(self):
+    def test_deserialize_respects_optional_separator(self) -> None:
         cv = types.Pair(optional_pair=True)
 
         result = cv.deserialize("abc")
@@ -526,7 +528,7 @@ class TestPair:
         assert result == ("abc", "def")
 
     @pytest.mark.parametrize("sep", ("!", "@", "#", "$", "%", "^", "&", "*", "/", "\\"))
-    def test_deserialize_respects_custom_separator(self, sep: str):
+    def test_deserialize_respects_custom_separator(self, sep: str) -> None:
         cv = types.Pair(separator=sep)
 
         result = cv.deserialize(f"abc{sep}def")
@@ -553,7 +555,7 @@ class TestPair:
             cv.deserialize("abc|def")
 
     @pytest.mark.parametrize("sep", ("!", "@", "#", "$", "%", "^", "&", "*", "/", "\\"))
-    def test_deserialize_respects_optional_custom_separator(self, sep: str):
+    def test_deserialize_respects_optional_custom_separator(self, sep: str) -> None:
         cv = types.Pair(optional_pair=True, separator=sep)
 
         result = cv.deserialize(f"abc{sep}def")
@@ -574,7 +576,7 @@ class TestPair:
         self,
         optional: bool,
         optional_pair: bool,
-    ):
+    ) -> None:
         cv = types.Pair(optional=optional, optional_pair=optional_pair)
 
         errmsg = re.escape("must be set")
@@ -593,7 +595,7 @@ class TestPair:
         optional: bool,
         optional_pair: bool,
         sep: str,
-    ):
+    ) -> None:
         cv = types.Pair(optional=optional, optional_pair=optional_pair, separator=sep)
 
         errmsg = re.escape("must be set")
@@ -610,7 +612,7 @@ class TestPair:
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize(f"{sep}ghi|jkl")
 
-    def test_deserialize_with_custom_subtypes(self):
+    def test_deserialize_with_custom_subtypes(self) -> None:
         cv = types.Pair(subtypes=(types.String(), types.Integer()))
         result = cv.deserialize("abc|10")
         assert result == ("abc", 10)
@@ -629,19 +631,19 @@ class TestPair:
             assert result == ("localhost", 6680)
             getaddrinfo_mock.assert_called_once_with("localhost", None)
 
-    def test_deserialize_with_custom_subtypes_enforces_required(self):
+    def test_deserialize_with_custom_subtypes_enforces_required(self) -> None:
         cv = types.Pair(subtypes=(types.Integer(), types.Integer()))
 
         errmsg = re.escape("must be set")
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("")
 
-    def test_deserialize_with_custom_subtypes_respects_optional(self):
+    def test_deserialize_with_custom_subtypes_respects_optional(self) -> None:
         cv = types.Pair(optional=True, subtypes=(types.Float(), types.Float()))
 
         assert cv.deserialize("") is None
 
-    def test_deserialize_with_custom_subtypes_enforces_required_separator(self):
+    def test_deserialize_with_custom_subtypes_enforces_required_separator(self) -> None:
         errmsg = "^" + re.escape("Config value must include '|' separator: ")
 
         cv = types.Pair(subtypes=(types.String(), types.Secret()))
@@ -652,7 +654,7 @@ class TestPair:
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("123")
 
-    def test_deserialize_with_custom_subtypes_respects_optional_separator(self):
+    def test_deserialize_with_custom_subtypes_respects_optional_separator(self) -> None:
         cv = types.Pair(optional_pair=True, subtypes=(types.Integer(), types.Integer()))
         result = cv.deserialize("42")
         assert result == (42, 42)
@@ -667,7 +669,7 @@ class TestPair:
 
     def test_deserialize_with_custom_subtypes_optional_separator_mixed_types(
         self,
-    ):
+    ) -> None:
         cv = types.Pair(optional_pair=True, subtypes=(types.String(), types.Integer()))
 
         errmsg = re.escape("invalid literal for int() with base 10")
@@ -675,7 +677,7 @@ class TestPair:
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("abc")
 
-    def test_deserialize_with_optional_custom_subtypes(self):
+    def test_deserialize_with_optional_custom_subtypes(self) -> None:
         cv = types.Pair(subtypes=(types.String(), types.String(optional=True)))
         result = cv.deserialize("abc|")
         assert result == ("abc", None)
@@ -690,7 +692,7 @@ class TestPair:
         result = cv.deserialize("|")
         assert result == (None, None)
 
-    def test_serialize(self):
+    def test_serialize(self) -> None:
         cv = types.Pair()
         result = cv.serialize(("abc", "def"))
         assert result == "abc|def"
@@ -708,7 +710,7 @@ class TestPair:
         assert result == "|42"
 
         cv = types.Pair(subtypes=(types.String(), types.Path()))
-        result = cv.serialize(("null", "/dev/null"))
+        result = cv.serialize(("null", "/dev/null"))  # ty: ignore[invalid-argument-type]
         assert result == "null|/dev/null"
         result = cv.serialize(("tmp", types._ExpandedPath("/tmp", "/tmp")))
         assert result == "tmp|/tmp"
@@ -718,7 +720,7 @@ class TestPair:
         assert result == "|/dev/null"
 
     @pytest.mark.parametrize("sep", ("!", "@", "#", "$", "%", "^", "&", "*", "/", "\\"))
-    def test_serialize_with_custom_separator(self, sep: str):
+    def test_serialize_with_custom_separator(self, sep: str) -> None:
         cv = types.Pair(separator=sep)
         result = cv.serialize(("abc", "def"))
         assert result == f"abc{sep}def"
@@ -736,7 +738,7 @@ class TestPair:
         assert result == f"{sep}42"
 
         cv = types.Pair(separator=sep, subtypes=(types.String(), types.Path()))
-        result = cv.serialize(("null", "/dev/null"))
+        result = cv.serialize(("null", "/dev/null"))  # ty: ignore[invalid-argument-type]
         assert result == f"null{sep}/dev/null"
         result = cv.serialize(("tmp", types._ExpandedPath("/tmp", "/tmp")))
         assert result == f"tmp{sep}/tmp"
@@ -745,7 +747,7 @@ class TestPair:
         result = cv.serialize((None, types._ExpandedPath("/dev/null", "/dev/null")))
         assert result == f"{sep}/dev/null"
 
-    def test_serialize_returns_single_value_with_optional_pair(self):
+    def test_serialize_returns_single_value_with_optional_pair(self) -> None:
         cv = types.Pair(optional_pair=True)
 
         result = cv.serialize(("abc", "abc"))
@@ -760,7 +762,7 @@ class TestPair:
         result = cv.serialize(("abc", "def"), display=True)
         assert result == "abc|def"
 
-    def test_deserialize_nested_pair_success(self):
+    def test_deserialize_nested_pair_success(self) -> None:
         cv = types.Pair(subtypes=(types.Integer(), types.Pair()))
         result = cv.deserialize("50|def|ghi")
         assert result == (50, ("def", "ghi"))
@@ -793,7 +795,7 @@ class TestPair:
         result = cv.deserialize("abc#def|ghi|jkl")
         assert result == (("abc", "def"), ("ghi", "jkl"))
 
-    def test_deserialize_nested_pair_fail(self):
+    def test_deserialize_nested_pair_fail(self) -> None:
         cv = types.Pair(
             subtypes=(
                 types.Pair(),
@@ -836,7 +838,7 @@ class TestPair:
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("abc|def|ghi#jkl")
 
-    def test_deserialize_nested_pair_optional(self):
+    def test_deserialize_nested_pair_optional(self) -> None:
         cv = types.Pair(
             subtypes=(
                 types.Pair(optional=True),
@@ -884,7 +886,7 @@ class TestPair:
         result = cv.deserialize("|")
         assert result == (None, None)
 
-    def test_deserialize_nested_pair_optional_pair(self):
+    def test_deserialize_nested_pair_optional_pair(self) -> None:
         cv = types.Pair(
             subtypes=(
                 types.Pair(optional_pair=True),
@@ -954,7 +956,7 @@ class TestPair:
         result = cv.deserialize("abc")
         assert result == (("abc", "abc"), ("abc", "abc"))
 
-    def test_serialize_nested_pair(self):
+    def test_serialize_nested_pair(self) -> None:
         cv = types.Pair(subtypes=(types.String(), types.Pair()))
         result = cv.serialize(("abc", ("def", "ghi")))
         assert result == "abc|def|ghi"
@@ -991,7 +993,7 @@ class TestPair:
 class TestList:
     # TODO: add test_deserialize_handles_escapes
 
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.List()
 
         result = cv.deserialize(b"foo, bar ,baz ")
@@ -1000,7 +1002,7 @@ class TestList:
         result = cv.deserialize(b" foo,bar\nbar\nbaz")
         assert result == ("foo,bar", "bar", "baz")
 
-    def test_deserialize_conversion_success_unique(self):
+    def test_deserialize_conversion_success_unique(self) -> None:
         cv = types.List(unique=True)
 
         result = cv.deserialize("foo, bar, baz ")
@@ -1012,19 +1014,19 @@ class TestList:
         result = cv.deserialize(" foo,bar\nbar\nbaz")
         assert result == {"foo,bar", "bar", "baz"}
 
-    def test_deserialize_creates_tuples(self):
+    def test_deserialize_creates_tuples(self) -> None:
         cv = types.List(optional=True)
 
         assert isinstance(cv.deserialize(b"foo,bar,baz"), tuple)
         assert isinstance(cv.deserialize(b""), tuple)
 
-    def test_deserialize_creates_frozensets(self):
+    def test_deserialize_creates_frozensets(self) -> None:
         cv = types.List(optional=True, unique=True)
 
         assert isinstance(cv.deserialize("foo,bar,baz"), frozenset)
         assert isinstance(cv.deserialize(""), frozenset)
 
-    def test_deserialize_decodes_utf8(self):
+    def test_deserialize_decodes_utf8(self) -> None:
         cv = types.List()
 
         result = cv.deserialize("æ, ø, å".encode())
@@ -1033,7 +1035,7 @@ class TestList:
         result = cv.deserialize("æ\nø\nå".encode())
         assert result == ("æ", "ø", "å")
 
-    def test_deserialize_does_not_double_encode_unicode(self):
+    def test_deserialize_does_not_double_encode_unicode(self) -> None:
         cv = types.List()
 
         result = cv.deserialize("æ, ø, å")
@@ -1042,13 +1044,13 @@ class TestList:
         result = cv.deserialize("æ\nø\nå")
         assert result == ("æ", "ø", "å")
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.List()
 
         with pytest.raises(ValueError):
             cv.deserialize(b"")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.List(optional=True)
 
         assert cv.deserialize(b"") == ()
@@ -1063,13 +1065,13 @@ class TestList:
             "foo \n bar \n \n baz",
         ),
     )
-    def test_deserialize_ignores_blanks(self, value):
+    def test_deserialize_ignores_blanks(self, value: str) -> None:
         cv = types.List()
 
         result = cv.deserialize(value)
         assert result == ("foo", "bar", "baz")
 
-    def test_serialize_tuples(self):
+    def test_serialize_tuples(self) -> None:
         cv = types.List()
 
         result = cv.serialize(("foo", "bar", "baz"))
@@ -1077,20 +1079,20 @@ class TestList:
         assert isinstance(result, str)
         assert result == "\n  foo\n  bar\n  baz"
 
-    def test_serialize_sets(self):
+    def test_serialize_sets(self) -> None:
         cv = types.List(unique=True)
 
-        result = cv.serialize({"foo", "bar", "baz"})
+        result = cv.serialize(frozenset({"foo", "bar", "baz"}))
 
         assert isinstance(result, str)
         assert "\n  foo" in result
         assert "\n  bar" in result
         assert "\n  baz" in result
 
-    def test_serialize_none(self):
+    def test_serialize_none(self) -> None:
         cv = types.List()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
@@ -1102,24 +1104,24 @@ class TestList:
             ("foo", "bar", "", "", "baz"),
         ),
     )
-    def test_serialize_ignores_blanks(self, value):
+    def test_serialize_ignores_blanks(self, value: tuple[str, ...]) -> None:
         cv = types.List()
 
         result = cv.serialize(value)
 
         assert result == "\n  foo\n  bar\n  baz"
 
-    def test_serialize_ignores_blanks_sets(self):
+    def test_serialize_ignores_blanks_sets(self) -> None:
         cv = types.List(unique=True)
 
-        result = cv.serialize({"foo", "", "bar", "baz"})
+        result = cv.serialize(frozenset({"foo", "", "bar", "baz"}))
         assert "\n  foo" in result
         assert "\n  bar" in result
         assert "\n  baz" in result
         assert "\n  \n" not in result
         assert not result.endswith("\n  ")
 
-    def test_deserialize_with_custom_subtype(self):
+    def test_deserialize_with_custom_subtype(self) -> None:
         cv = types.List(subtype=types.Integer())
         expected = (1, 2, 3)
         assert cv.deserialize("1, 2, 3") == expected
@@ -1156,19 +1158,19 @@ class TestList:
                 call_examplecom,
             ]
 
-    def test_deserialize_with_custom_subtype_enforces_required(self):
+    def test_deserialize_with_custom_subtype_enforces_required(self) -> None:
         cv = types.List(subtype=types.Float())
 
         errmsg = re.escape("must be set")
         with pytest.raises(ValueError, match=errmsg):
             cv.deserialize("")
 
-    def test_deserialize_with_custom_subtype_respects_optional(self):
+    def test_deserialize_with_custom_subtype_respects_optional(self) -> None:
         cv = types.List(optional=True, subtype=types.Float())
 
         assert cv.deserialize("") == ()
 
-    def test_serialize_with_custom_subtype(self):
+    def test_serialize_with_custom_subtype(self) -> None:
         cv = types.List(subtype=types.Integer())
         result = cv.serialize((1, 2, 3))
         assert result == "\n  1\n  2\n  3"
@@ -1198,7 +1200,7 @@ class TestLogLevel:
         "all": logging.NOTSET,
     }
 
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.LogLevel()
 
         for name, level in self.levels.items():
@@ -1206,7 +1208,7 @@ class TestLogLevel:
             assert cv.deserialize(name.upper()) == level
             assert cv.deserialize(name.capitalize()) == level
 
-    def test_deserialize_conversion_failure(self):
+    def test_deserialize_conversion_failure(self) -> None:
         cv = types.LogLevel()
 
         with pytest.raises(ValueError):
@@ -1215,13 +1217,13 @@ class TestLogLevel:
         with pytest.raises(ValueError):
             cv.deserialize(" ")
 
-    def test_serialize(self):
+    def test_serialize(self) -> None:
         cv = types.LogLevel()
 
         for name, level in self.levels.items():
             assert cv.serialize(level) == name
 
-    def test_serialize_ignores_unknown_level(self):
+    def test_serialize_ignores_unknown_level(self) -> None:
         cv = types.LogLevel()
 
         assert cv.serialize(1337) == ""
@@ -1229,7 +1231,7 @@ class TestLogLevel:
 
 class TestHostname:
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_conversion_success(self, getaddrinfo_mock):
+    def test_deserialize_conversion_success(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname()
 
         cv.deserialize("example.com")
@@ -1237,7 +1239,7 @@ class TestHostname:
         getaddrinfo_mock.assert_called_once_with("example.com", None)
 
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_conversion_failure(self, getaddrinfo_mock):
+    def test_deserialize_conversion_failure(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname()
         getaddrinfo_mock.side_effect = socket.error
 
@@ -1245,7 +1247,7 @@ class TestHostname:
             cv.deserialize("example.com")
 
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_enforces_required(self, getaddrinfo_mock):
+    def test_deserialize_enforces_required(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname()
 
         with pytest.raises(ValueError):
@@ -1257,7 +1259,7 @@ class TestHostname:
         assert getaddrinfo_mock.call_count == 0
 
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_respects_optional(self, getaddrinfo_mock):
+    def test_deserialize_respects_optional(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname(optional=True)
 
         assert cv.deserialize("") is None
@@ -1265,7 +1267,7 @@ class TestHostname:
         assert getaddrinfo_mock.call_count == 0
 
     @mock.patch("mopidy._lib.paths.expand_path")
-    def test_deserialize_with_unix_socket(self, expand_path_mock):
+    def test_deserialize_with_unix_socket(self, expand_path_mock: mock.Mock) -> None:
         cv = types.Hostname()
 
         assert cv.deserialize("unix:/tmp/mopidy.socket") is not None
@@ -1273,7 +1275,7 @@ class TestHostname:
 
 
 class TestPort:
-    def test_valid_ports(self):
+    def test_valid_ports(self) -> None:
         cv = types.Port()
 
         assert cv.deserialize("0") == 0
@@ -1282,7 +1284,7 @@ class TestPort:
         assert cv.deserialize("6600") == 6600
         assert cv.deserialize("65535") == 65535
 
-    def test_invalid_ports(self):
+    def test_invalid_ports(self) -> None:
         cv = types.Port()
 
         with pytest.raises(ValueError):
@@ -1299,10 +1301,10 @@ class TestPort:
 
 
 class TestExpandedPath:
-    def test_is_str(self):
-        assert isinstance(types._ExpandedPath(b"/tmp", b"foo"), str)
+    def test_is_str(self) -> None:
+        assert isinstance(types._ExpandedPath("/tmp", "foo"), str)
 
-    def test_stores_both_expanded_and_original_path(self):
+    def test_stores_both_expanded_and_original_path(self) -> None:
         original = "~"
         expanded = "expanded_path"
 
@@ -1313,7 +1315,7 @@ class TestExpandedPath:
 
 
 class TestPath:
-    def test_deserialize_conversion_success(self):
+    def test_deserialize_conversion_success(self) -> None:
         cv = types.Path()
 
         result = cv.deserialize(b"/foo")
@@ -1322,35 +1324,35 @@ class TestPath:
         assert isinstance(result, types._ExpandedPath)
         assert isinstance(result, str)
 
-    def test_deserialize_enforces_required(self):
+    def test_deserialize_enforces_required(self) -> None:
         cv = types.Path()
 
         with pytest.raises(ValueError):
             cv.deserialize(b"")
 
-    def test_deserialize_respects_optional(self):
+    def test_deserialize_respects_optional(self) -> None:
         cv = types.Path(optional=True)
 
         assert cv.deserialize(b"") is None
         assert cv.deserialize(b" ") is None
 
-    def test_serialize_uses_original(self):
+    def test_serialize_uses_original(self) -> None:
         cv = types.Path()
         path = types._ExpandedPath("original_path", "expanded_path")
 
         assert cv.serialize(path) == "original_path"
 
-    def test_serialize_plain_string(self):
+    def test_serialize_plain_string(self) -> None:
         cv = types.Path()
 
         assert cv.serialize(b"path") == "path"
 
-    def test_serialize_supports_unicode_string(self):
+    def test_serialize_supports_unicode_string(self) -> None:
         cv = types.Path()
 
-        assert cv.serialize("æøå") == "æøå"
+        assert cv.serialize("æøå") == "æøå"  # ty: ignore[invalid-argument-type]
 
-    def test_serialize_none(self):
+    def test_serialize_none(self) -> None:
         cv = types.Path()
 
         assert cv.serialize(None) == ""

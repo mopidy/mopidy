@@ -26,7 +26,7 @@ class DummyExtension(ext.Extension):
         app = cyclopts.App()
 
         @app.command
-        def do_something():
+        def do_something() -> None:
             pass
 
         return app
@@ -49,7 +49,7 @@ def record(entry_point: metadata.EntryPoint) -> ExtensionRecord:
     return ExtensionRecord.load(entry_point)
 
 
-def test_load(entry_point: metadata.EntryPoint):
+def test_load(entry_point: metadata.EntryPoint) -> None:
     record = ExtensionRecord.load(entry_point)
 
     assert record.ext_name == DummyExtension.ext_name
@@ -67,7 +67,7 @@ def test_load(entry_point: metadata.EntryPoint):
 def test_load_wrong_group(
     entry_point: metadata.EntryPoint,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     entry_point.group = "wrong.group"
 
     record = ExtensionRecord.load(entry_point)
@@ -83,7 +83,7 @@ def test_load_fails(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     entry_point.load = mocker.Mock(side_effect=Exception("Failed to load"))
 
     record = ExtensionRecord.load(entry_point)
@@ -96,7 +96,7 @@ def test_load_non_extension_class(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     entry_point.load = mocker.Mock(
         # Not a subclass of ext.Extension
         return_value=object
@@ -115,9 +115,9 @@ def test_load_extension_init_fails(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithFailingInit(DummyExtension):
-        def __init__(self):
+        def __init__(self) -> None:
             msg = "Initialization failed"
             raise Exception(msg)
 
@@ -133,7 +133,7 @@ def test_load_entry_point_name_and_ext_name_mismatch(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithWrongExtName(DummyExtension):
         ext_name = "wrong_name"
 
@@ -152,11 +152,11 @@ def test_load_no_config_schema(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithNoConfigSchema(DummyExtension):
         @override
         def get_config_schema(self) -> ConfigSchema:
-            return None
+            return None  # ty: ignore[invalid-explicit-return]
 
     entry_point.load = mocker.Mock(return_value=ExtensionWithNoConfigSchema)
 
@@ -170,7 +170,7 @@ def test_load_config_schema_enabled_is_not_boolean(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithInvalidConfigSchema(DummyExtension):
         @override
         def get_config_schema(self) -> ConfigSchema:
@@ -193,7 +193,7 @@ def test_load_config_schema_with_invalid_types(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithInvalidConfigSchemaTypes(DummyExtension):
         @override
         def get_config_schema(self) -> ConfigSchema:
@@ -216,7 +216,7 @@ def test_load_no_default_config(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithNoDefaultConfig(DummyExtension):
         @override
         def get_default_config(self) -> str:
@@ -234,7 +234,7 @@ def test_load_get_command_fails(
     entry_point: metadata.EntryPoint,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     class ExtensionWithFailingGetCommand(DummyExtension):
         @override
         def get_command(self) -> cyclopts.App:
@@ -249,7 +249,7 @@ def test_load_get_command_fails(
     assert "Loading command for extension 'dummy' failed" in caplog.text
 
 
-def test_check(record: ExtensionRecord):
+def test_check(record: ExtensionRecord) -> None:
     config = Config({"dummy": {"enabled": True}})
     config_errors = {}
 
@@ -259,7 +259,7 @@ def test_check(record: ExtensionRecord):
     assert record.status == ExtensionStatus.ENABLED
 
 
-def test_check_when_extension_failed_to_load(record: ExtensionRecord):
+def test_check_when_extension_failed_to_load(record: ExtensionRecord) -> None:
     record.status = ExtensionStatus.STOPPED_BY_LOAD_ERROR
     config = Config({"dummy": {"enabled": True}})
     config_errors = {}
@@ -270,7 +270,7 @@ def test_check_when_extension_failed_to_load(record: ExtensionRecord):
     assert record.status == ExtensionStatus.STOPPED_BY_LOAD_ERROR
 
 
-def test_check_disabled_by_config(record: ExtensionRecord):
+def test_check_disabled_by_config(record: ExtensionRecord) -> None:
     config = Config({"dummy": {"enabled": False}})
     config_errors = {}
 
@@ -280,7 +280,7 @@ def test_check_disabled_by_config(record: ExtensionRecord):
     assert record.status == ExtensionStatus.DISABLED
 
 
-def test_check_disabled_by_config_error(record: ExtensionRecord):
+def test_check_disabled_by_config_error(record: ExtensionRecord) -> None:
     config = Config({"dummy": {"enabled": True}})
     config_errors = {"dummy": {"some_option": "Some config error"}}
 
@@ -292,7 +292,7 @@ def test_check_disabled_by_config_error(record: ExtensionRecord):
 
 def test_check_disabled_by_self_check_with_no_extension(
     record: ExtensionRecord,
-):
+) -> None:
     config = Config({"dummy": {"enabled": True}})
     config_errors = {}
     record.extension = None
@@ -307,7 +307,7 @@ def test_check_disabled_by_validate_environment_failing_expectedly(
     record: ExtensionRecord,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     config = Config({"dummy": {"enabled": True}})
     config_errors = {}
     record.extension.validate_environment = mocker.Mock(  # type: ignore  # noqa: PGH003
@@ -325,7 +325,7 @@ def test_check_disabled_by_validate_environment_unexpected_error(
     record: ExtensionRecord,
     mocker: MockerFixture,
     caplog: pytest.LogCaptureFixture,
-):
+) -> None:
     config = Config({"dummy": {"enabled": True}})
     config_errors = {}
     record.extension.validate_environment = mocker.Mock(  # type: ignore  # noqa: PGH003
@@ -339,7 +339,7 @@ def test_check_disabled_by_validate_environment_unexpected_error(
     assert "Extension 'dummy' self-check failed unexpectedly" in caplog.text
 
 
-def test_manager_set_global_twice_fails():
+def test_manager_set_global_twice_fails() -> None:
     # Importing the app CLI will set a global ExtensionManager instance
     import mopidy._app.cli  # noqa: F401, PLC0415
 
@@ -353,7 +353,7 @@ def test_manager_set_global_twice_fails():
     assert "ExtensionManager already set in context" in str(excinfo.value)
 
 
-def test_manager_check(record: ExtensionRecord):
+def test_manager_check(record: ExtensionRecord) -> None:
     extension_manager = ExtensionManager({"dummy": record})
     config = Config({"dummy": {"enabled": False}})
     config_errors = {}
@@ -399,7 +399,7 @@ def test_manager_log_summary(
     status: ExtensionStatus,
     caplog: pytest.LogCaptureFixture,
     expected_log: str,
-):
+) -> None:
     record.status = status
     extension_manager = ExtensionManager({"dummy": record})
 

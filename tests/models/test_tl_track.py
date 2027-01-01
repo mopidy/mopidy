@@ -6,25 +6,25 @@ from mopidy.types import TracklistId, Uri
 from tests.factories import TrackFactory
 
 
-def test_tlid():
+def test_tlid() -> None:
     tlid = TracklistId(123)
     track = TrackFactory.build()
     tl_track = TlTrack(tlid=tlid, track=track)
     assert tl_track.tlid == tlid
     with pytest.raises(pydantic.ValidationError):
-        tl_track.tlid = TracklistId(124)
+        tl_track.tlid = TracklistId(124)  # ty: ignore[invalid-assignment]
 
 
-def test_track():
+def test_track() -> None:
     tlid = TracklistId(123)
     track = TrackFactory.build()
     tl_track = TlTrack(tlid=tlid, track=track)
     assert tl_track.track == track
     with pytest.raises(pydantic.ValidationError):
-        tl_track.track = TrackFactory.build()
+        tl_track.track = TrackFactory.build()  # ty: ignore[invalid-assignment]
 
 
-def test_positional_args():
+def test_positional_args() -> None:
     tlid = TracklistId(123)
     track = TrackFactory.build()
     tl_track = TlTrack(tlid, track)
@@ -32,7 +32,7 @@ def test_positional_args():
     assert tl_track.track == track
 
 
-def test_iteration():
+def test_iteration() -> None:
     tlid = TracklistId(123)
     track = TrackFactory.build()
     tl_track = TlTrack(tlid, track)
@@ -41,7 +41,7 @@ def test_iteration():
     assert track2 == track
 
 
-def test_repr():
+def test_repr() -> None:
     assert repr(
         TlTrack(
             tlid=TracklistId(123),
@@ -55,7 +55,7 @@ def test_repr():
     )
 
 
-def test_serialize():
+def test_serialize() -> None:
     track = Track(uri=Uri("uri"), name="name")
     assert TlTrack(
         tlid=TracklistId(123),

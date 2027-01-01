@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+
 import pytest
 
 from mopidy.media import PlaylistEntry, parse_playlist_entries
@@ -168,21 +170,23 @@ DASH = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def entry(*alternatives, name=None, length=None):
+def entry(
+    *alternatives: str, name: str | None = None, length: int | None = None
+) -> PlaylistEntry:
     return PlaylistEntry(
         track=Track(uri=alternatives[0], name=name, length=length),
         alternatives=alternatives,
     )
 
 
-def uris(entries):
+def uris(entries: Iterable[PlaylistEntry]) -> list[str | None]:
     return [entry.track.uri for entry in entries]
 
 
 # Formats
 
 
-def test_m3u_gives_names_and_lengths():
+def test_m3u_gives_names_and_lengths() -> None:
     assert parse_playlist_entries(EXTM3U, base_uri=BASE_URI) == (
         entry("file:///tmp/foo", name="Sample artist - Sample title", length=123000),
         entry("file:///tmp/bar", name="Example Artist - Example ŧŕ", length=321000),
@@ -204,7 +208,9 @@ def test_m3u_gives_names_and_lengths():
         pytest.param("#EXTINF:foo,Radio", "Radio", None, id="invalid-length"),
     ],
 )
-def test_m3u_extinf_gives_name_and_length(extinf, name, length):
+def test_m3u_extinf_gives_name_and_length(
+    extinf: str, name: str | None, length: int | None
+) -> None:
     data = f"#EXTM3U\n{extinf}\nhttp://example.com/stream\n".encode()
 
     assert parse_playlist_entries(data, base_uri=BASE_URI) == (
@@ -212,7 +218,7 @@ def test_m3u_extinf_gives_name_and_length(extinf, name, length):
     )
 
 
-def test_m3u_extinf_applies_only_to_the_next_entry():
+def test_m3u_extinf_applies_only_to_the_next_entry() -> None:
     data = b"#EXTM3U\n#EXTINF:1,One\nfile:///a\nfile:///b\n"
 
     assert parse_playlist_entries(data, base_uri=BASE_URI) == (
@@ -221,7 +227,7 @@ def test_m3u_extinf_applies_only_to_the_next_entry():
     )
 
 
-def test_m3u_without_header_gives_names_and_lengths():
+def test_m3u_without_header_gives_names_and_lengths() -> None:
     data = b"#EXTINF:123,Sample title\nfile:///tmp/foo\nfile:///tmp/bar\n"
 
     assert parse_playlist_entries(data, base_uri=BASE_URI) == (
@@ -230,7 +236,7 @@ def test_m3u_without_header_gives_names_and_lengths():
     )
 
 
-def test_uri_list_gives_one_entry_for_each_uri():
+def test_uri_list_gives_one_entry_for_each_uri() -> None:
     assert parse_playlist_entries(URILIST, base_uri=BASE_URI) == (
         entry("file:///tmp/foo"),
         entry("file:///tmp/bar"),
@@ -238,7 +244,7 @@ def test_uri_list_gives_one_entry_for_each_uri():
     )
 
 
-def test_pls_gives_names_and_lengths():
+def test_pls_gives_names_and_lengths() -> None:
     assert parse_playlist_entries(PLS, base_uri=BASE_URI) == (
         entry("file:///tmp/foo", name="Sample Title", length=123000),
         entry("file:///tmp/bar", name="Example ŧŕ", length=321000),
@@ -246,7 +252,7 @@ def test_pls_gives_names_and_lengths():
     )
 
 
-def test_pls_accepts_leading_zeros_in_keys():
+def test_pls_accepts_leading_zeros_in_keys() -> None:
     data = b"[playlist]\nFile01=file:///a\nTitle01=A\nLength01=1\n"
 
     assert parse_playlist_entries(data, base_uri=BASE_URI) == (
@@ -254,7 +260,7 @@ def test_pls_accepts_leading_zeros_in_keys():
     )
 
 
-def test_pls_unknown_length_gives_no_length():
+def test_pls_unknown_length_gives_no_length() -> None:
     data = b"[playlist]\nFile1=http://example.com/stream\nLength1=-1\n"
 
     assert parse_playlist_entries(data, base_uri=BASE_URI) == (
@@ -302,11 +308,13 @@ def test_pls_unknown_length_gives_no_length():
         ),
     ],
 )
-def test_malformed_pls_gives_the_entries_it_can_read(data, expected):
+def test_malformed_pls_gives_the_entries_it_can_read(
+    data: bytes, expected: list[str]
+) -> None:
     assert uris(parse_playlist_entries(data, base_uri=BASE_URI)) == expected
 
 
-def test_xspf_gives_names_and_lengths():
+def test_xspf_gives_names_and_lengths() -> None:
     assert parse_playlist_entries(XSPF, base_uri=BASE_URI) == (
         entry("file:///tmp/foo", name="Sample Title", length=123000),
         entry("file:///tmp/bar", name="Example ŧŕ", length=321000),
@@ -314,7 +322,7 @@ def test_xspf_gives_names_and_lengths():
     )
 
 
-def test_xspf_gives_all_locations_of_a_track_as_alternatives():
+def test_xspf_gives_all_locations_of_a_track_as_alternatives() -> None:
     data = b"""<?xml version="1.0" encoding="UTF-8"?>
 <playlist version="1" xmlns="http://xspf.org/ns/0/">
   <trackList>
@@ -334,7 +342,7 @@ def test_xspf_gives_all_locations_of_a_track_as_alternatives():
     )
 
 
-def test_asx_gives_names_and_lengths():
+def test_asx_gives_names_and_lengths() -> None:
     assert parse_playlist_entries(ASX, base_uri=BASE_URI) == (
         entry("file:///tmp/foo", name="Sample Title", length=123000),
         entry("file:///tmp/bar", name="Example ŧŕ", length=321500),
@@ -342,7 +350,7 @@ def test_asx_gives_names_and_lengths():
     )
 
 
-def test_asx_with_href_on_entries_gives_one_entry_for_each_entry():
+def test_asx_with_href_on_entries_gives_one_entry_for_each_entry() -> None:
     assert parse_playlist_entries(SIMPLE_ASX, base_uri=BASE_URI) == (
         entry("file:///tmp/foo"),
         entry("file:///tmp/bar"),
@@ -350,7 +358,7 @@ def test_asx_with_href_on_entries_gives_one_entry_for_each_entry():
     )
 
 
-def test_asx_gives_all_refs_of_an_entry_as_alternatives():
+def test_asx_gives_all_refs_of_an_entry_as_alternatives() -> None:
     data = b"""<asx version="3.0">
   <entry>
     <ref HREF="http://a.example.com/stream" />
@@ -367,7 +375,7 @@ def test_asx_gives_all_refs_of_an_entry_as_alternatives():
     )
 
 
-def test_asx_entryref_gives_an_entry_in_document_order():
+def test_asx_entryref_gives_an_entry_in_document_order() -> None:
     data = b"""<ASX VERSION="3.0">
   <ENTRY><REF HREF="http://example.com/first" /></ENTRY>
   <ENTRYREF HREF="http://example.com/nested.asx" />
@@ -382,7 +390,7 @@ def test_asx_entryref_gives_an_entry_in_document_order():
     ]
 
 
-def test_asx_reference_gives_one_entry_for_each_ref():
+def test_asx_reference_gives_one_entry_for_each_ref() -> None:
     assert parse_playlist_entries(ASX_REFERENCE, base_uri=BASE_URI) == (
         entry("file:///tmp/foo"),
         entry("file:///tmp/bar"),
@@ -390,7 +398,7 @@ def test_asx_reference_gives_one_entry_for_each_ref():
     )
 
 
-def test_asx_reference_skips_empty_refs():
+def test_asx_reference_skips_empty_refs() -> None:
     assert uris(
         parse_playlist_entries(
             MALFORMED_ASX_REFERENCE_WITH_EMPTY_ENTRIES, base_uri=BASE_URI
@@ -412,7 +420,7 @@ def test_asx_reference_skips_empty_refs():
         pytest.param(DASH, id="dash"),
     ],
 )
-def test_adaptive_streams_give_no_entries(data):
+def test_adaptive_streams_give_no_entries(data: bytes) -> None:
     assert parse_playlist_entries(data, base_uri="http://example.com/") == ()
 
 
@@ -428,7 +436,7 @@ def test_adaptive_streams_give_no_entries(data):
         pytest.param(b"", id="empty"),
     ],
 )
-def test_content_that_is_not_a_playlist_document_gives_no_entries(data):
+def test_content_that_is_not_a_playlist_document_gives_no_entries(data: bytes) -> None:
     assert parse_playlist_entries(data, base_uri="http://example.com/") == ()
 
 
@@ -490,7 +498,9 @@ def test_content_that_is_not_a_playlist_document_gives_no_entries(data):
         ),
     ],
 )
-def test_hints_do_not_change_the_result(data, media_type, uri):
+def test_hints_do_not_change_the_result(
+    data: bytes, media_type: str | None, uri: str
+) -> None:
     without_hints = parse_playlist_entries(data, base_uri=BASE_URI)
 
     result = parse_playlist_entries(
@@ -549,7 +559,9 @@ def test_hints_do_not_change_the_result(data, media_type, uri):
         ),
     ],
 )
-def test_relative_entries_are_joined_with_the_base_uri(data, expected):
+def test_relative_entries_are_joined_with_the_base_uri(
+    data: bytes, expected: list[str]
+) -> None:
     result = parse_playlist_entries(data, base_uri="http://example.com/radio/list")
 
     assert uris(result) == expected
@@ -572,7 +584,7 @@ def test_relative_entries_are_joined_with_the_base_uri(data, expected):
         pytest.param("a%20b.mp3", "http://example.com/radio/a%20b.mp3", id="escape"),
     ],
 )
-def test_relative_paths_are_quoted_where_needed(line, expected):
+def test_relative_paths_are_quoted_where_needed(line: str, expected: str) -> None:
     data = f"#EXTM3U\n{line}\n".encode()
 
     result = parse_playlist_entries(data, base_uri="http://example.com/radio/list")
@@ -590,7 +602,9 @@ def test_relative_paths_are_quoted_where_needed(line, expected):
         pytest.param("/abs/a b.mp3", "file:///abs/a%20b.mp3", id="absolute"),
     ],
 )
-def test_relative_paths_in_a_local_playlist_are_file_paths(line, expected):
+def test_relative_paths_in_a_local_playlist_are_file_paths(
+    line: str, expected: str
+) -> None:
     data = f"#EXTM3U\n{line}\n".encode()
 
     result = parse_playlist_entries(data, base_uri="file:///music/list.m3u")
@@ -601,7 +615,7 @@ def test_relative_paths_in_a_local_playlist_are_file_paths(line, expected):
 # Encoding
 
 
-def test_data_is_decoded_with_the_given_encoding():
+def test_data_is_decoded_with_the_given_encoding() -> None:
     data = "#EXTM3U\n#EXTINF:1,Blåbær\nfile:///a\n".encode("latin-1")
 
     result = parse_playlist_entries(data, base_uri=BASE_URI, encoding="latin-1")
@@ -609,7 +623,7 @@ def test_data_is_decoded_with_the_given_encoding():
     assert result == (entry("file:///a", name="Blåbær", length=1000),)
 
 
-def test_bytes_that_do_not_decode_are_replaced():
+def test_bytes_that_do_not_decode_are_replaced() -> None:
     data = b"#EXTM3U\n#EXTINF:1,Bl\xe5b\xe6r\nfile:///a\n"
 
     result = parse_playlist_entries(data, base_uri=BASE_URI)
@@ -617,7 +631,7 @@ def test_bytes_that_do_not_decode_are_replaced():
     assert result == (entry("file:///a", name="Bl�b�r", length=1000),)
 
 
-def test_a_byte_order_mark_is_ignored():
+def test_a_byte_order_mark_is_ignored() -> None:
     data = b"\xef\xbb\xbf[playlist]\nFile1=file:///a\n"
 
     result = parse_playlist_entries(data, base_uri=BASE_URI)

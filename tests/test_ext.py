@@ -5,7 +5,7 @@ from mopidy import config, ext
 
 class TestExtension:
     @pytest.fixture
-    def extension(self):
+    def extension(self) -> ext.Extension:
         class MyExtension(ext.Extension):
             dist_name = "Mopidy-Foo"
             ext_name = "foo"
@@ -13,48 +13,54 @@ class TestExtension:
 
         return MyExtension()
 
-    def test_dist_name(self, extension):
+    def test_dist_name(self, extension: ext.Extension) -> None:
         assert extension.dist_name == "Mopidy-Foo"
 
-    def test_ext_name(self, extension):
+    def test_ext_name(self, extension: ext.Extension) -> None:
         assert extension.ext_name == "foo"
 
-    def test_version(self, extension):
+    def test_version(self, extension: ext.Extension) -> None:
         assert extension.version == "0.1"
 
-    def test_get_default_config_raises_not_implemented(self, extension):
+    def test_get_default_config_raises_not_implemented(
+        self, extension: ext.Extension
+    ) -> None:
         with pytest.raises(NotImplementedError):
             extension.get_default_config()
 
-    def test_get_config_schema_returns_extension_schema(self, extension):
+    def test_get_config_schema_returns_extension_schema(
+        self, extension: ext.Extension
+    ) -> None:
         schema = extension.get_config_schema()
         assert isinstance(schema["enabled"], config.Boolean)
 
-    def test_validate_environment_does_nothing_by_default(self, extension):
+    def test_validate_environment_does_nothing_by_default(
+        self, extension: ext.Extension
+    ) -> None:
         assert extension.validate_environment() is None
 
-    def test_setup_raises_not_implemented(self, extension):
+    def test_setup_raises_not_implemented(self, extension: ext.Extension) -> None:
         with pytest.raises(NotImplementedError):
-            extension.setup(None)
+            extension.setup(ext.Registry())
 
-    def test_get_cache_dir_raises_error(self, extension):
-        config = {"core": {"cache_dir": "/tmp"}}
+    def test_get_cache_dir_raises_error(self, extension: ext.Extension) -> None:
+        cfg = config.Config({"core": {"cache_dir": "/tmp"}})
         with pytest.raises(AttributeError):  # ext_name not set
-            ext.Extension.get_cache_dir(config)
+            ext.Extension.get_cache_dir(cfg)
 
-    def test_get_config_dir_raises_error(self, extension):
-        config = {"core": {"config_dir": "/tmp"}}
+    def test_get_config_dir_raises_error(self, extension: ext.Extension) -> None:
+        cfg = config.Config({"core": {"config_dir": "/tmp"}})
         with pytest.raises(AttributeError):  # ext_name not set
-            ext.Extension.get_config_dir(config)
+            ext.Extension.get_config_dir(cfg)
 
-    def test_get_data_dir_raises_error(self, extension):
-        config = {"core": {"data_dir": "/tmp"}}
+    def test_get_data_dir_raises_error(self, extension: ext.Extension) -> None:
+        cfg = config.Config({"core": {"data_dir": "/tmp"}})
         with pytest.raises(AttributeError):  # ext_name not set
-            ext.Extension.get_data_dir(config)
+            ext.Extension.get_data_dir(cfg)
 
 
 class TestRegistry:
-    def test_registry(self):
+    def test_registry(self) -> None:
         reg = ext.Registry()
         assert not len(reg)
 

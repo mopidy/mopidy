@@ -1,8 +1,12 @@
 import re
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from mopidy import httpclient
+
+if TYPE_CHECKING:
+    from mopidy.config import ProxyConfig
 
 
 @pytest.mark.parametrize(
@@ -25,12 +29,18 @@ from mopidy import httpclient
         ),
     ],
 )
-def test_format_proxy(config, expected):
+def test_format_proxy(config: Any, expected: str | None) -> None:
     assert httpclient.format_proxy(config) == expected
 
 
-def test_format_proxy_without_auth():
-    config = {"username": "user", "password": "pass", "hostname": "proxy.lan"}
+def test_format_proxy_without_auth() -> None:
+    config: ProxyConfig = {
+        "scheme": None,
+        "hostname": "proxy.lan",
+        "port": None,
+        "username": "user",
+        "password": "pass",
+    }
     formatted_proxy = httpclient.format_proxy(config, auth=False)
     assert formatted_proxy == "http://proxy.lan:80"
 
@@ -43,5 +53,5 @@ def test_format_proxy_without_auth():
         ("Foo/1.2.3", r"^Foo/1.2.3 Mopidy/[^ ]+ CPython|/[^ ]+$"),
     ],
 )
-def test_format_user_agent(name, expected):
+def test_format_user_agent(name: str | None, expected: str) -> None:
     assert re.match(expected, httpclient.format_user_agent(name))

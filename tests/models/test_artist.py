@@ -6,36 +6,36 @@ from mopidy.types import Uri
 from tests.factories import ArtistFactory
 
 
-def test_uri():
+def test_uri() -> None:
     uri = "an_uri"
     artist = ArtistFactory.build(uri=uri)
     assert artist.uri == uri
     with pytest.raises(pydantic.ValidationError):
-        artist.uri = None
+        artist.uri = None  # ty: ignore[invalid-assignment]
 
 
-def test_name():
+def test_name() -> None:
     name = "a name"
     artist = ArtistFactory.build(name=name)
     assert artist.name == name
     with pytest.raises(pydantic.ValidationError):
-        artist.name = None
+        artist.name = None  # ty: ignore[invalid-assignment]
 
 
-def test_musicbrainz_id():
+def test_musicbrainz_id() -> None:
     mb_id = "0383dadf-2a4e-4d10-a46a-e9e041da8eb3"
     artist = ArtistFactory.build(musicbrainz_id=mb_id)
     assert artist.musicbrainz_id == mb_id
     with pytest.raises(pydantic.ValidationError):
-        artist.musicbrainz_id = None
+        artist.musicbrainz_id = None  # ty: ignore[invalid-assignment]
 
 
-def test_invalid_kwarg():
+def test_invalid_kwarg() -> None:
     with pytest.raises(pydantic.ValidationError):
         ArtistFactory.build(foo="baz")
 
 
-def test_invalid_kwarg_with_name_matching_method():
+def test_invalid_kwarg_with_name_matching_method() -> None:
     with pytest.raises(pydantic.ValidationError):
         ArtistFactory.build(replace="baz")
 
@@ -43,7 +43,7 @@ def test_invalid_kwarg_with_name_matching_method():
         ArtistFactory.build(serialize="baz")
 
 
-def test_repr():
+def test_repr() -> None:
     assert (
         repr(
             Artist(
@@ -55,7 +55,7 @@ def test_repr():
     )
 
 
-def test_serialize():
+def test_serialize() -> None:
     assert Artist(
         uri=Uri("uri"),
         name="name",
@@ -66,7 +66,7 @@ def test_serialize():
     }
 
 
-def test_serialize_falsy_values():
+def test_serialize_falsy_values() -> None:
     assert Artist(
         uri=Uri(""),
         name="",

@@ -263,10 +263,7 @@ class Boolean(ConfigValue[bool]):
         raise ValueError(msg)
 
 
-class Pair[
-    K: ConfigValue = String,
-    V: ConfigValue = String,
-](ConfigValue[tuple[K, V]]):
+class Pair[K = str, V = str](ConfigValue[tuple[K | None, V | None]]):
     """Pair value.
 
     The value is expected to be a pair of elements, separated by a specified delimiter.
@@ -274,14 +271,14 @@ class Pair[
     both sides of the value.
     """
 
-    _subtypes: tuple[K, V]
+    _subtypes: tuple[ConfigValue[K], ConfigValue[V]]
 
     def __init__(
         self,
         optional: bool = False,
         optional_pair: bool = False,
         separator: str = "|",
-        subtypes: tuple[K, V] = (String(), String()),  # ty: ignore[invalid-parameter-default]
+        subtypes: tuple[ConfigValue[K], ConfigValue[V]] = (String(), String()),  # ty: ignore[invalid-parameter-default]
     ) -> None:
         self._required = not optional
         self._optional_pair = optional_pair
@@ -289,7 +286,7 @@ class Pair[
         self._subtypes = subtypes
 
     @override
-    def deserialize(self, value: AnyStr) -> tuple[K, V] | None:
+    def deserialize(self, value: AnyStr) -> tuple[K | None, V | None] | None:
         raw_value = decode(value).strip()
         validators.validate_required(raw_value, self._required)
         if not raw_value:
@@ -305,22 +302,23 @@ class Pair[
             )
             raise ValueError(msg)
 
-        return cast(
-            tuple[K, V],
-            (
-                self._subtypes[0].deserialize(encode(values[0])),
-                self._subtypes[1].deserialize(encode(values[1])),
-            ),
+        return (
+            self._subtypes[0].deserialize(encode(values[0])),
+            self._subtypes[1].deserialize(encode(values[1])),
         )
 
     @override
     def serialize(
         self,
-        value: tuple[K, V],
+        value: tuple[K | None, V | None],
         display: bool = False,
     ) -> str | DeprecatedValue:
-        serialized_first_value = self._subtypes[0].serialize(value[0], display=display)
-        serialized_second_value = self._subtypes[1].serialize(value[1], display=display)
+        serialized_first_value = self._subtypes[0].serialize(
+            cast(K, value[0]), display=display
+        )
+        serialized_second_value = self._subtypes[1].serialize(
+            cast(V, value[1]), display=display
+        )
 
         if isinstance(serialized_first_value, DeprecatedValue) or isinstance(
             serialized_second_value,
@@ -338,7 +336,7 @@ class Pair[
         return f"{serialized_first_value}{self._separator}{serialized_second_value}"
 
 
-class List[V: ConfigValue = String](ConfigValue[tuple[V, ...] | frozenset[V]]):
+class List[V = str](ConfigValue[tuple[V, ...] | frozenset[V]]):
     """List value.
 
     Supports elements split by commas or newlines. Newlines take precedence and
@@ -349,13 +347,13 @@ class List[V: ConfigValue = String](ConfigValue[tuple[V, ...] | frozenset[V]]):
     serialized output being unstable.
     """
 
-    _subtype: V
+    _subtype: ConfigValue[V]
 
     def __init__(
         self,
         optional: bool = False,
         unique: bool = False,
-        subtype: V = String(),  # noqa: B008  # ty: ignore[invalid-parameter-default]
+        subtype: ConfigValue[V] = String(),  # noqa: B008  # ty: ignore[invalid-parameter-default]
     ) -> None:
         self._required = not optional
         self._unique = unique
@@ -373,7 +371,7 @@ class List[V: ConfigValue = String](ConfigValue[tuple[V, ...] | frozenset[V]]):
 
         # This is necessary for backwards-compatibility, in case subclasses
         # aren't calling their parent constructor.
-        subtype: ConfigValue = getattr(self, "_subtype", String())
+        subtype = cast(ConfigValue[V], getattr(self, "_subtype", String()))
 
         values_iter = (subtype.deserialize(s.strip()) for s in strings if s.strip())
         values = frozenset(values_iter) if self._unique else tuple(values_iter)
@@ -392,7 +390,7 @@ class List[V: ConfigValue = String](ConfigValue[tuple[V, ...] | frozenset[V]]):
 
         # This is necessary for backwards-compatibility, in case subclasses
         # aren't calling their parent constructor.
-        subtype = cast(V, getattr(self, "_subtype", String()))
+        subtype = cast(ConfigValue[V], getattr(self, "_subtype", String()))
 
         serialized_values = list[str]()
         for item in value:
