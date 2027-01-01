@@ -3,7 +3,7 @@ import pytest
 from mopidy.config import validators
 
 
-class ValidateChoiceTest:
+class TestValidateChoice:
     def test_no_choices_passes(self) -> None:
         validators.validate_choice("foo", None)
 
@@ -23,7 +23,7 @@ class ValidateChoiceTest:
             validators.validate_choice(5, [1, 2, 3])
 
 
-class ValidateMinimumTest:
+class TestValidateMinimum:
     def test_no_minimum_passes(self) -> None:
         validators.validate_minimum(10, None)
 
@@ -39,7 +39,7 @@ class ValidateMinimumTest:
             validators.validate_minimum(-1, 0)
 
 
-class ValidateMaximumTest:
+class TestValidateMaximum:
     def test_no_maximum_passes(self) -> None:
         validators.validate_maximum(5, None)
 
@@ -55,7 +55,7 @@ class ValidateMaximumTest:
             validators.validate_maximum(5, 0)
 
 
-class ValidateRequiredTest:
+class TestValidateRequired:
     def test_passes_when_false(self) -> None:
         validators.validate_required("foo", False)
         validators.validate_required("", False)
