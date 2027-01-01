@@ -35,13 +35,13 @@ class AudioListener(listener.Listener):
         *MAY* be implemented by actor.
         """
 
-    def stream_changed(self, uri: Uri) -> None:
+    def stream_changed(self, uri: Uri | None) -> None:
         """Called whenever the audio stream changes.
 
         *MAY* be implemented by actor.
 
         Args:
-            uri: URI the stream has started playing.
+            uri: URI the stream has started playing, or `None` if playback stopped.
         """
 
     def position_changed(self, position: DurationMs) -> None:

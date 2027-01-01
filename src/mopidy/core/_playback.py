@@ -275,7 +275,7 @@ class PlaybackController:
             time_position=position,
         )
 
-    def _on_stream_changed(self, _uri: Uri) -> None:
+    def _on_stream_changed(self, _uri: Uri | None) -> None:
         if self._last_position is None:
             position = self.get_time_position()
         else:
