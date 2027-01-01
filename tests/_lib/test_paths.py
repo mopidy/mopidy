@@ -7,11 +7,11 @@ from mopidy._lib.gi import GLib
 
 
 @pytest.fixture
-def parent(tmp_path):
+def parent(tmp_path: pathlib.Path) -> pathlib.Path:
     return tmp_path.resolve()
 
 
-def test_get_or_create_dir_creating_dir(parent) -> None:
+def test_get_or_create_dir_creating_dir(parent: pathlib.Path) -> None:
     dir_path = parent / "test"
     assert not dir_path.exists()
 
@@ -21,7 +21,7 @@ def test_get_or_create_dir_creating_dir(parent) -> None:
     assert created == dir_path
 
 
-def test_get_or_create_dir_creating_nested_dirs(parent) -> None:
+def test_get_or_create_dir_creating_nested_dirs(parent: pathlib.Path) -> None:
     level2_dir = parent / "test"
     level3_dir = parent / "test" / "test"
     assert not level2_dir.exists()
@@ -34,7 +34,7 @@ def test_get_or_create_dir_creating_nested_dirs(parent) -> None:
     assert created == level3_dir
 
 
-def test_get_or_create_dir_creating_existing_dir(parent) -> None:
+def test_get_or_create_dir_creating_existing_dir(parent: pathlib.Path) -> None:
     created = paths.get_or_create_dir(str(parent))
 
     assert parent.is_dir()
@@ -42,7 +42,7 @@ def test_get_or_create_dir_creating_existing_dir(parent) -> None:
 
 
 def test_get_or_create_dir_create_dir_with_name_of_existing_file_throws_oserror(
-    parent,
+    parent: pathlib.Path,
 ) -> None:
     conflicting_file = parent / "test"
     conflicting_file.touch()
@@ -54,10 +54,10 @@ def test_get_or_create_dir_create_dir_with_name_of_existing_file_throws_oserror(
 
 def test_get_or_create_dir_create_dir_with_none() -> None:
     with pytest.raises(TypeError):
-        paths.get_or_create_dir(None)
+        paths.get_or_create_dir(None)  # ty: ignore[invalid-argument-type]
 
 
-def test_get_or_create_file_creating_file(parent) -> None:
+def test_get_or_create_file_creating_file(parent: pathlib.Path) -> None:
     file_path = parent / "test"
     assert not file_path.exists()
 
@@ -67,7 +67,7 @@ def test_get_or_create_file_creating_file(parent) -> None:
     assert created == file_path
 
 
-def test_get_or_create_file_creating_nested_file(parent) -> None:
+def test_get_or_create_file_creating_nested_file(parent: pathlib.Path) -> None:
     level2_dir = parent / "test"
     file_path = parent / "test" / "test"
     assert not level2_dir.exists()
@@ -80,7 +80,7 @@ def test_get_or_create_file_creating_nested_file(parent) -> None:
     assert created == file_path
 
 
-def test_get_or_create_file_creating_existing_file(parent) -> None:
+def test_get_or_create_file_creating_existing_file(parent: pathlib.Path) -> None:
     file_path = parent / "test"
     paths.get_or_create_file(str(file_path))
 
@@ -91,7 +91,7 @@ def test_get_or_create_file_creating_existing_file(parent) -> None:
 
 
 def test_get_or_create_file_create_file_with_name_of_existing_dir_throws_error(
-    parent,
+    parent: pathlib.Path,
 ) -> None:
     with pytest.raises(OSError):
         paths.get_or_create_file(parent)
@@ -99,17 +99,17 @@ def test_get_or_create_file_create_file_with_name_of_existing_dir_throws_error(
 
 def test_get_or_create_file_create_file_with_none_filename_throws_type_error() -> None:
     with pytest.raises(TypeError):
-        paths.get_or_create_file(None)
+        paths.get_or_create_file(None)  # ty: ignore[invalid-argument-type]
 
 
-def test_get_or_create_file_create_dir_without_mkdir(parent) -> None:
+def test_get_or_create_file_create_dir_without_mkdir(parent: pathlib.Path) -> None:
     file_path = parent / "foo" / "bar"
 
     with pytest.raises(OSError):
         paths.get_or_create_file(file_path, mkdir=False)
 
 
-def test_get_or_create_file_create_dir_with_bytes_content(parent) -> None:
+def test_get_or_create_file_create_dir_with_bytes_content(parent: pathlib.Path) -> None:
     file_path = parent / "test"
 
     created = paths.get_or_create_file(str(file_path), content=b"foobar")
@@ -117,7 +117,9 @@ def test_get_or_create_file_create_dir_with_bytes_content(parent) -> None:
     assert created.read_bytes() == b"foobar"
 
 
-def test_get_or_create_file_create_dir_with_unicode_content(parent) -> None:
+def test_get_or_create_file_create_dir_with_unicode_content(
+    parent: pathlib.Path,
+) -> None:
     file_path = parent / "test"
 
     created = paths.get_or_create_file(str(file_path), content="foobaræøå")

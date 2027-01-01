@@ -156,7 +156,7 @@ def test_load_no_config_schema(
     class ExtensionWithNoConfigSchema(DummyExtension):
         @override
         def get_config_schema(self) -> ConfigSchema:
-            return None
+            return None  # ty: ignore[invalid-explicit-return]
 
     entry_point.load = mocker.Mock(return_value=ExtensionWithNoConfigSchema)
 

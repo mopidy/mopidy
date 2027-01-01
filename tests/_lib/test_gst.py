@@ -1,7 +1,11 @@
+from collections.abc import Iterable
+from typing import Any
+
 from mopidy._lib.gi import GLib, GObject, Gst
 from mopidy._lib.gst import from_gst_taglist, repr_tags, setup_proxy
+from mopidy.config import ProxyConfig
 
-PROXY_CONFIG = {
+PROXY_CONFIG: ProxyConfig = {
     "scheme": "https",
     "hostname": "proxy.example.com",
     "port": 3128,
@@ -26,7 +30,7 @@ def test_setup_proxy_leaves_the_element_alone_without_a_hostname() -> None:
     element = Gst.ElementFactory.make("souphttpsrc")
     assert element is not None
 
-    setup_proxy(element, {"scheme": "https", "port": 3128})
+    setup_proxy(element, {**PROXY_CONFIG, "hostname": None})
 
     assert element.get_property("proxy") == ""
 
@@ -64,7 +68,7 @@ def test_repr_tags_does_not_change_the_tags() -> None:
     assert tags == {"image": [b"0123456789abcdef"]}
 
 
-def make_taglist(tag, values):
+def make_taglist(tag: str, values: Iterable[Any]) -> Gst.TagList:
     taglist = Gst.TagList.new_empty()
 
     for value in values:
@@ -74,13 +78,13 @@ def make_taglist(tag, values):
 
         gobject_value = GObject.Value()
         if isinstance(value, bytes):
-            gobject_value.init(GObject.TYPE_STRING)
+            gobject_value.init(GObject.TYPE_STRING)  # ty: ignore[invalid-argument-type]
             gobject_value.set_string(value.decode())
         elif isinstance(value, str):
-            gobject_value.init(GObject.TYPE_STRING)
+            gobject_value.init(GObject.TYPE_STRING)  # ty: ignore[invalid-argument-type]
             gobject_value.set_string(value)
         elif isinstance(value, int):
-            gobject_value.init(GObject.TYPE_UINT)
+            gobject_value.init(GObject.TYPE_UINT)  # ty: ignore[invalid-argument-type]
             gobject_value.set_uint(value)
         else:
             raise TypeError
@@ -90,7 +94,7 @@ def make_taglist(tag, values):
 
 
 def test_from_gst_taglist_date_tag() -> None:
-    date = GLib.Date.new_dmy(7, 1, 2014)
+    date = GLib.Date.new_dmy(7, GLib.DateMonth.JANUARY, 2014)
     taglist = make_taglist(Gst.TAG_DATE, [date])
 
     result = from_gst_taglist(taglist)
@@ -100,7 +104,7 @@ def test_from_gst_taglist_date_tag() -> None:
 
 
 def test_from_gst_taglist_date_tag_bad_value() -> None:
-    date = GLib.Date.new_dmy(7, 1, 10000)
+    date = GLib.Date.new_dmy(7, GLib.DateMonth.JANUARY, 10000)
     taglist = make_taglist(Gst.TAG_DATE, [date])
 
     result = from_gst_taglist(taglist)
@@ -151,7 +155,7 @@ def test_from_gst_taglist_sample_tag() -> None:
     # Image tags carry a Gst.Sample, which is unwrapped to the raw bytes.
     buf = Gst.Buffer.new_wrapped(b"fake image data")
     value = GObject.Value()
-    value.init(Gst.Sample.__gtype__)
+    value.init(Gst.Sample.__gtype__)  # ty: ignore[invalid-argument-type]
     value.set_boxed(Gst.Sample.new(buf, None, None, None))
     taglist = Gst.TagList.new_empty()
     taglist.add_value(Gst.TagMergeMode.APPEND, "image", value)
