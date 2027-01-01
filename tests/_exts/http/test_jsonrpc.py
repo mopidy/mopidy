@@ -16,6 +16,7 @@ from mopidy.core import (
     TracklistController,
 )
 from mopidy.testing import DummyServer
+from mopidy.types import Uri
 
 
 class Calculator:
@@ -630,7 +631,7 @@ def test_batch_error_empty_batch_list_causes_invalid_request_error(
 def test_batch_error_batch_with_invalid_command_causes_invalid_request_error(
     wrapper: jsonrpc.Wrapper,
 ) -> None:
-    request = [1]
+    request: Any = [1]
     response = wrapper.handle_data(request)
 
     assert isinstance(response, list)
@@ -644,7 +645,7 @@ def test_batch_error_batch_with_invalid_command_causes_invalid_request_error(
 def test_batch_error_batch_with_invalid_commands_causes_invalid_request_error(
     wrapper: jsonrpc.Wrapper,
 ) -> None:
-    request = [1, 2, 3]
+    request: Any = [1, 2, 3]
     response = wrapper.handle_data(request)
 
     assert isinstance(response, list)
@@ -828,10 +829,10 @@ def test_core_library_get_image_data_returns_base64_data() -> None:
 
     with DummyServer() as server:
         server.backend.set_images(
-            uri="dummy:a", images=[models.Image(uri="/local/a.png")]
+            uri=Uri("dummy:a"), images=[models.Image(uri="/local/a.png")]
         ).get()
         server.backend.set_image_data(
-            image_uri="/local/a.png", image_data=image_data
+            image_uri=Uri("/local/a.png"), image_data=image_data
         ).get()
         wrapper = jsonrpc.Wrapper(objects={"core.library": server.core.library})
 

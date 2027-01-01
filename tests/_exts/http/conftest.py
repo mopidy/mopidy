@@ -23,6 +23,7 @@ from mopidy._exts.http import handlers
 from mopidy._exts.http.server import HttpServer
 from mopidy._exts.http.types import HttpApp, HttpStatic, RequestRule
 from mopidy._lib.version import get_version
+from mopidy.config import Config
 
 
 class TornadoServer:
@@ -98,7 +99,7 @@ def tornado_server() -> Iterator[Callable[[tornado.web.Application], TornadoServ
 
 def hello_app_factory(config: Any, core: Any) -> list[RequestRule]:
     class MainHandler(tornado.web.RequestHandler):
-        def get(self) -> None:
+        def get(self) -> Awaitable[None] | None:
             self.write("Hello from testapp")
 
     return [("/", MainHandler, {})]
@@ -126,15 +127,15 @@ def cookie_secret_app_factory(config: Any, core: Any) -> list[RequestRule]:
             return self.get_secure_cookie("user")
 
     class LoginHandler(BaseHandler):
-        def get(self) -> None:
+        def get(self) -> Awaitable[None] | None:
             self.write("This is a login form")
 
-        def post(self) -> None:
+        def post(self) -> Awaitable[None] | None:
             self.set_secure_cookie("user", self.get_argument("name"))
             self.write("Logged in")
 
     class MainHandler(BaseHandler):
-        def get(self) -> None:
+        def get(self) -> Awaitable[None] | None:
             if not self.current_user:
                 self.write("Unknown user...")
                 return
@@ -212,7 +213,7 @@ def http_server(
     core.get_version.return_value = get_version()
 
     server = HttpServer(
-        config=cast(Any, config),
+        config=Config(config),
         core=core,
         sockets=[],
         apps=apps,
