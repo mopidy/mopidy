@@ -1,18 +1,28 @@
-"""Fixtures for testing Tornado applications with plain pytest.
+"""Fixtures for testing Tornado applications and the HTTP frontend with pytest.
 
 This does the same as tornado.testing.AsyncHTTPTestCase, without unittest.
 """
 
 import asyncio
 from collections.abc import Awaitable, Callable, Iterator
-from typing import Any
+from pathlib import Path
+from typing import Any, cast
+from unittest import mock
 
 import pytest
+import tornado.escape
 import tornado.httpclient
 import tornado.httpserver
 import tornado.ioloop
 import tornado.testing
 import tornado.web
+import tornado.wsgi
+
+from mopidy import ext
+from mopidy._exts.http import handlers
+from mopidy._exts.http.server import HttpServer
+from mopidy._exts.http.types import HttpApp, HttpStatic, RequestRule
+from mopidy._lib.version import get_version
 
 
 class TornadoServer:
@@ -84,3 +94,128 @@ def tornado_server() -> Iterator[Callable[[tornado.web.Application], TornadoServ
 
     for server in reversed(servers):
         server.close()
+
+
+def hello_app_factory(config: Any, core: Any) -> list[RequestRule]:
+    class MainHandler(tornado.web.RequestHandler):
+        def get(self) -> None:
+            self.write("Hello from testapp")
+
+    return [("/", MainHandler, {})]
+
+
+def wsgi_app_factory(config: Any, core: Any) -> list[RequestRule]:
+    def wsgi_app(environ: Any, start_response: Any) -> list[bytes]:
+        status = "200 OK"
+        response_headers = [("Content-type", "text/plain")]
+        start_response(status, response_headers)
+        return [b"Hello, world!\n"]
+
+    return [
+        (
+            "(.*)",
+            tornado.web.FallbackHandler,
+            {"fallback": tornado.wsgi.WSGIContainer(wsgi_app)},
+        ),
+    ]
+
+
+def cookie_secret_app_factory(config: Any, core: Any) -> list[RequestRule]:
+    class BaseHandler(tornado.web.RequestHandler):
+        def get_current_user(self) -> bytes | None:
+            return self.get_secure_cookie("user")
+
+    class LoginHandler(BaseHandler):
+        def get(self) -> None:
+            self.write("This is a login form")
+
+        def post(self) -> None:
+            self.set_secure_cookie("user", self.get_argument("name"))
+            self.write("Logged in")
+
+    class MainHandler(BaseHandler):
+        def get(self) -> None:
+            if not self.current_user:
+                self.write("Unknown user...")
+                return
+
+            name = tornado.escape.xhtml_escape(self.current_user)
+            self.write("Hello, " + name)
+
+    return [("/", MainHandler, {}), ("/login", LoginHandler, {})]
+
+
+@pytest.fixture
+def http_config() -> dict[str, Any]:
+    """Config values to change from the defaults in `http_server`.
+
+    Override this with `@pytest.mark.parametrize("http_config", [{...}])`.
+    """
+    return {}
+
+
+@pytest.fixture
+def http_server(
+    tornado_server: Callable[[tornado.web.Application], TornadoServer],
+    http_config: dict[str, Any],
+    tmp_path: Path,
+) -> TornadoServer:
+    """The HTTP frontend's app, served for the duration of a test.
+
+    The app is built from registry entries, the same way the HTTP frontend
+    builds it. It has these apps:
+
+    - `mopidy`: Mopidy's own app.
+    - `testapp`: A Tornado app.
+    - `wsgi`: A Tornado app that wraps a WSGI app.
+    - `cookie_secret`: A Tornado app with a login that uses secure cookies.
+    - `teststatic`: Static files, with an `index.html` and a `file.txt`.
+    """
+    static_dir = tmp_path / "static"
+    static_dir.mkdir()
+    (static_dir / "index.html").write_text("<h1>Hello</h1>")
+    (static_dir / "file.txt").write_text("Hello")
+
+    registry = ext.Registry()
+    registry.add("http:app", {"name": "testapp", "factory": hello_app_factory})
+    registry.add("http:app", {"name": "wsgi", "factory": wsgi_app_factory})
+    registry.add(
+        "http:app",
+        {"name": "cookie_secret", "factory": cookie_secret_app_factory},
+    )
+    registry.add("http:static", {"name": "teststatic", "path": static_dir})
+
+    apps = cast(list[HttpApp], registry["http:app"])
+    statics = cast(list[HttpStatic], registry["http:static"])
+    # Added last, as in Extension.setup(), so the client list sees the rest.
+    registry.add(
+        "http:app",
+        {
+            "name": "mopidy",
+            "factory": handlers.make_mopidy_app_factory(apps=apps, statics=statics),
+        },
+    )
+
+    config = {
+        "core": {"data_dir": tmp_path},
+        "http": {
+            "hostname": "127.0.0.1",
+            "port": 6680,
+            "zeroconf": "",
+            "allowed_origins": frozenset(),
+            "csrf_protection": True,
+            "default_app": "mopidy",
+            **http_config,
+        },
+    }
+    core = mock.Mock()
+    core.get_version.return_value = get_version()
+
+    server = HttpServer(
+        config=cast(Any, config),
+        core=core,
+        sockets=[],
+        apps=apps,
+        statics=statics,
+    )
+    return tornado_server(server.make_app())
