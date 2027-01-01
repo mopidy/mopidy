@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+
 import pytest
 
 from mopidy.media import PlaylistEntry, parse_playlist_entries
@@ -168,14 +170,16 @@ DASH = b"""<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def entry(*alternatives, name=None, length=None):
+def entry(
+    *alternatives: str, name: str | None = None, length: int | None = None
+) -> PlaylistEntry:
     return PlaylistEntry(
         track=Track(uri=alternatives[0], name=name, length=length),
         alternatives=alternatives,
     )
 
 
-def uris(entries):
+def uris(entries: Iterable[PlaylistEntry]) -> list[str | None]:
     return [entry.track.uri for entry in entries]
 
 
@@ -204,7 +208,9 @@ def test_m3u_gives_names_and_lengths() -> None:
         pytest.param("#EXTINF:foo,Radio", "Radio", None, id="invalid-length"),
     ],
 )
-def test_m3u_extinf_gives_name_and_length(extinf, name, length) -> None:
+def test_m3u_extinf_gives_name_and_length(
+    extinf: str, name: str | None, length: int | None
+) -> None:
     data = f"#EXTM3U\n{extinf}\nhttp://example.com/stream\n".encode()
 
     assert parse_playlist_entries(data, base_uri=BASE_URI) == (
@@ -302,7 +308,9 @@ def test_pls_unknown_length_gives_no_length() -> None:
         ),
     ],
 )
-def test_malformed_pls_gives_the_entries_it_can_read(data, expected) -> None:
+def test_malformed_pls_gives_the_entries_it_can_read(
+    data: bytes, expected: list[str]
+) -> None:
     assert uris(parse_playlist_entries(data, base_uri=BASE_URI)) == expected
 
 
@@ -412,7 +420,7 @@ def test_asx_reference_skips_empty_refs() -> None:
         pytest.param(DASH, id="dash"),
     ],
 )
-def test_adaptive_streams_give_no_entries(data) -> None:
+def test_adaptive_streams_give_no_entries(data: bytes) -> None:
     assert parse_playlist_entries(data, base_uri="http://example.com/") == ()
 
 
@@ -428,7 +436,7 @@ def test_adaptive_streams_give_no_entries(data) -> None:
         pytest.param(b"", id="empty"),
     ],
 )
-def test_content_that_is_not_a_playlist_document_gives_no_entries(data) -> None:
+def test_content_that_is_not_a_playlist_document_gives_no_entries(data: bytes) -> None:
     assert parse_playlist_entries(data, base_uri="http://example.com/") == ()
 
 
@@ -490,7 +498,9 @@ def test_content_that_is_not_a_playlist_document_gives_no_entries(data) -> None:
         ),
     ],
 )
-def test_hints_do_not_change_the_result(data, media_type, uri) -> None:
+def test_hints_do_not_change_the_result(
+    data: bytes, media_type: str | None, uri: str
+) -> None:
     without_hints = parse_playlist_entries(data, base_uri=BASE_URI)
 
     result = parse_playlist_entries(
@@ -549,7 +559,9 @@ def test_hints_do_not_change_the_result(data, media_type, uri) -> None:
         ),
     ],
 )
-def test_relative_entries_are_joined_with_the_base_uri(data, expected) -> None:
+def test_relative_entries_are_joined_with_the_base_uri(
+    data: bytes, expected: list[str]
+) -> None:
     result = parse_playlist_entries(data, base_uri="http://example.com/radio/list")
 
     assert uris(result) == expected
@@ -572,7 +584,7 @@ def test_relative_entries_are_joined_with_the_base_uri(data, expected) -> None:
         pytest.param("a%20b.mp3", "http://example.com/radio/a%20b.mp3", id="escape"),
     ],
 )
-def test_relative_paths_are_quoted_where_needed(line, expected) -> None:
+def test_relative_paths_are_quoted_where_needed(line: str, expected: str) -> None:
     data = f"#EXTM3U\n{line}\n".encode()
 
     result = parse_playlist_entries(data, base_uri="http://example.com/radio/list")
@@ -590,7 +602,9 @@ def test_relative_paths_are_quoted_where_needed(line, expected) -> None:
         pytest.param("/abs/a b.mp3", "file:///abs/a%20b.mp3", id="absolute"),
     ],
 )
-def test_relative_paths_in_a_local_playlist_are_file_paths(line, expected) -> None:
+def test_relative_paths_in_a_local_playlist_are_file_paths(
+    line: str, expected: str
+) -> None:
     data = f"#EXTM3U\n{line}\n".encode()
 
     result = parse_playlist_entries(data, base_uri="file:///music/list.m3u")

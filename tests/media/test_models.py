@@ -13,7 +13,7 @@ from mopidy.models import Track
     ],
 )
 def test_playlist_entry_alternatives_must_start_with_the_track_uri(
-    alternatives,
+    alternatives: tuple[str, ...],
 ) -> None:
     with pytest.raises(pydantic.ValidationError):
         PlaylistEntry(track=Track(uri="file:///a"), alternatives=alternatives)

@@ -3,6 +3,7 @@ import weakref
 from unittest import mock
 
 import pytest
+from pytest_mock import MockerFixture
 
 from mopidy._lib.gi import GLib, Gst
 from mopidy._lib.paths import path_to_uri
@@ -46,7 +47,9 @@ def test_tags_that_are_not_valid_are_left_out() -> None:
     assert track.album.num_tracks is None
 
 
-def test_element_that_cannot_be_made_gives_media_reader_error(mocker) -> None:
+def test_element_that_cannot_be_made_gives_media_reader_error(
+    mocker: MockerFixture,
+) -> None:
     mocker.patch.object(Gst.ElementFactory, "make", return_value=None)
     uri = Uri(path_to_uri(path_to_data_dir("scanner/simple/song1.ogg")))
 
@@ -54,7 +57,9 @@ def test_element_that_cannot_be_made_gives_media_reader_error(mocker) -> None:
         GstMediaInfoReader().read_media_info(uri, timeout=DurationMs(1000))
 
 
-def test_error_in_a_gstreamer_callback_gives_media_reader_error(mocker) -> None:
+def test_error_in_a_gstreamer_callback_gives_media_reader_error(
+    mocker: MockerFixture,
+) -> None:
     make = Gst.ElementFactory.make
     mocker.patch.object(
         Gst.ElementFactory,
@@ -82,7 +87,7 @@ def test_pipeline_is_freed_after_a_read() -> None:
 
 
 @pytest.fixture
-def pipeline():
+def pipeline() -> mock.Mock:
     pipeline = mock.Mock(spec=GstReaderPipeline)
     pipeline.query_duration.return_value = (True, DurationMs(4704))
     pipeline.query_seekable.return_value = True
@@ -91,24 +96,24 @@ def pipeline():
 
 
 @pytest.fixture
-def read(pipeline):
+def read(pipeline: mock.Mock) -> GstRead:
     return GstRead(Uri("file:///song.ogg"), timeout=DurationMs(1000), pipeline=pipeline)
 
 
-def make_error():
+def make_error() -> GstError:
     return GstError(
         GLib.Error.new_literal(Gst.CoreError.quark(), "bad", Gst.CoreError.FAILED),
         "debug text",
     )
 
 
-def test_audio_stream_is_playable(read) -> None:
+def test_audio_stream_is_playable(read: GstRead) -> None:
     assert read._on_message(GstStreamFound(mime="audio/mpeg", playable=True)) is False
 
     assert read._result().info.playable is True
 
 
-def test_text_stream_ends_the_read(read) -> None:
+def test_text_stream_ends_the_read(read: GstRead) -> None:
     assert (
         read._on_message(GstStreamFound(mime="text/uri-list", playable=False)) is True
     )
@@ -118,16 +123,18 @@ def test_text_stream_ends_the_read(read) -> None:
     assert result.info.playable is False
 
 
-def test_end_of_stream_ends_the_read(read) -> None:
+def test_end_of_stream_ends_the_read(read: GstRead) -> None:
     assert read._on_message(GstEndOfStream()) is True
 
 
-def test_error_raises_media_reader_error(read) -> None:
+def test_error_raises_media_reader_error(read: GstRead) -> None:
     with pytest.raises(MediaReaderError, match="bad"):
         read._on_message(make_error())
 
 
-def test_async_done_with_tags_and_duration_ends_the_read(read, pipeline) -> None:
+def test_async_done_with_tags_and_duration_ends_the_read(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     read._on_message(GstTag({"title": ["a title"]}))
 
     assert read._on_message(GstAsyncDone()) is True
@@ -136,19 +143,25 @@ def test_async_done_with_tags_and_duration_ends_the_read(read, pipeline) -> None
     pipeline.set_state.assert_not_called()
 
 
-def test_async_done_without_tags_starts_playing(read, pipeline) -> None:
+def test_async_done_without_tags_starts_playing(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     assert read._on_message(GstAsyncDone()) is False
 
     pipeline.set_state.assert_called_once_with(Gst.State.PLAYING)
 
 
-def test_async_done_without_tags_ends_the_read_if_playing_fails(read, pipeline) -> None:
+def test_async_done_without_tags_ends_the_read_if_playing_fails(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     pipeline.set_state.return_value = False
 
     assert read._on_message(GstAsyncDone()) is True
 
 
-def test_async_done_without_tags_ends_the_read_if_not_seekable(read, pipeline) -> None:
+def test_async_done_without_tags_ends_the_read_if_not_seekable(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     pipeline.query_seekable.return_value = False
 
     assert read._on_message(GstAsyncDone()) is True
@@ -156,13 +169,17 @@ def test_async_done_without_tags_ends_the_read_if_not_seekable(read, pipeline) -
     pipeline.set_state.assert_not_called()
 
 
-def test_duration_change_without_tags_is_ignored(read, pipeline) -> None:
+def test_duration_change_without_tags_is_ignored(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     assert read._on_message(GstDurationChanged()) is False
 
     pipeline.query_duration.assert_not_called()
 
 
-def test_duration_change_with_tags_ends_the_read(read, pipeline) -> None:
+def test_duration_change_with_tags_ends_the_read(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     read._on_message(GstTag({"title": ["a title"]}))
 
     assert read._on_message(GstDurationChanged()) is True
@@ -171,7 +188,9 @@ def test_duration_change_with_tags_ends_the_read(read, pipeline) -> None:
     pipeline.set_state.assert_called_once_with(Gst.State.PAUSED)
 
 
-def test_run_tears_down_the_pipeline_after_an_error(read, pipeline) -> None:
+def test_run_tears_down_the_pipeline_after_an_error(
+    read: GstRead, pipeline: mock.Mock
+) -> None:
     pipeline.pop_message.return_value = make_error()
 
     with pytest.raises(MediaReaderError):
