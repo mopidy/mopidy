@@ -12,29 +12,29 @@ def test_check_boolean_with_valid_values() -> None:
 def test_check_boolean_with_other_values() -> None:
     for value in 1, 0, None, "", [], ():
         with pytest.raises(exceptions.ValidationError):
-            validation.check_boolean(value)
+            validation.check_boolean(value)  # ty: ignore[invalid-argument-type]
 
 
 def test_check_boolean_error_message() -> None:
     with pytest.raises(exceptions.ValidationError) as excinfo:
-        validation.check_boolean(1234)
+        validation.check_boolean(1234)  # ty: ignore[invalid-argument-type]
     assert str(excinfo.value) == "Expected a boolean, not 1234"
 
 
 def test_check_choice_with_valid_values() -> None:
     for value, choices in (2, (1, 2, 3)), ("abc", ("abc", "def")):
-        validation.check_choice(value, choices)
+        validation.check_choice(value, choices)  # ty: ignore[invalid-argument-type]
 
 
 def test_check_choice_with_invalid_values() -> None:
     for value, choices in (5, (1, 2, 3)), ("xyz", ("abc", "def")):
         with pytest.raises(exceptions.ValidationError):
-            validation.check_choice(value, choices)
+            validation.check_choice(value, choices)  # ty: ignore[invalid-argument-type]
 
 
 def test_check_choice_error_message() -> None:
     with pytest.raises(exceptions.ValidationError) as excinfo:
-        validation.check_choice(5, (1, 2, 3))
+        validation.check_choice(5, (1, 2, 3))  # ty: ignore[invalid-argument-type]
     assert str(excinfo.value) == "Expected one of (1, 2, 3), not 5"
 
 
@@ -67,7 +67,7 @@ def test_check_instances_with_invalid_values() -> None:
     with pytest.raises(exceptions.ValidationError):
         validation.check_instances(["abc", 123], str)
     with pytest.raises(exceptions.ValidationError):
-        validation.check_instances(None, str)
+        validation.check_instances(None, str)  # ty: ignore[invalid-argument-type]
     with pytest.raises(exceptions.ValidationError):
         validation.check_instances([None], str)
     with pytest.raises(exceptions.ValidationError):
@@ -82,37 +82,37 @@ def test_check_instances_error_message() -> None:
 
 def test_check_query_valid_values() -> None:
     for value in {}, {"any": []}, {"any": ["abc"]}:
-        validation.check_query(value)
+        validation.check_query(value)  # ty: ignore[invalid-argument-type]
 
 
 def test_check_query_random_iterables() -> None:
     for value in None, (), [], "abc":
         with pytest.raises(exceptions.ValidationError):
-            validation.check_query(value)
+            validation.check_query(value)  # ty: ignore[invalid-argument-type]
 
 
 def test_check_mapping_error_message() -> None:
     with pytest.raises(exceptions.ValidationError) as excinfo:
-        validation.check_query([])
+        validation.check_query([])  # ty: ignore[invalid-argument-type]
     assert str(excinfo.value) == "Expected a query dictionary, not []"
 
 
 def test_check_query_invalid_fields() -> None:
     for value in "wrong", "bar", "foo", "tlid":
         with pytest.raises(exceptions.ValidationError):
-            validation.check_query({value: []})
+            validation.check_query({value: []})  # ty: ignore[invalid-argument-type]
 
 
 def test_check_field_error_message() -> None:
     with pytest.raises(exceptions.ValidationError) as excinfo:
-        validation.check_query({"wrong": ["abc"]})
+        validation.check_query({"wrong": ["abc"]})  # ty: ignore[invalid-argument-type]
     assert "Expected query field to be one of " in str(excinfo.value)
 
 
 def test_check_query_invalid_values() -> None:
     for value in "", None, "foo", 123, [""], [None], iter(["abc"]):
         with pytest.raises(exceptions.ValidationError):
-            validation.check_query({"any": value})
+            validation.check_query({"any": value})  # ty: ignore[invalid-argument-type]
 
 
 def test_check_values_error_message() -> None:
@@ -131,7 +131,7 @@ def test_check_uri_with_invalid_values() -> None:
     # formatting.
     for value in ("foobar", "htt p://example.com", None, 1234, ()):
         with pytest.raises(exceptions.ValidationError):
-            validation.check_uri(value)
+            validation.check_uri(value)  # ty: ignore[invalid-argument-type]
 
 
 def test_check_uri_error_message() -> None:
@@ -150,9 +150,9 @@ def test_check_uris_with_invalid_values() -> None:
     with pytest.raises(exceptions.ValidationError):
         validation.check_uris("foobar:")
     with pytest.raises(exceptions.ValidationError):
-        validation.check_uris(None)
+        validation.check_uris(None)  # ty: ignore[invalid-argument-type]
     with pytest.raises(exceptions.ValidationError):
-        validation.check_uris([None])
+        validation.check_uris([None])  # ty: ignore[invalid-argument-type]
     with pytest.raises(exceptions.ValidationError):
         validation.check_uris(["foobar:", "foobar"])
     with pytest.raises(exceptions.ValidationError):

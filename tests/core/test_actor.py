@@ -1,9 +1,13 @@
+from collections.abc import Iterator
+from pathlib import Path
+from typing import cast
 from unittest import mock
 
 import pykka
 import pytest
 
 from mopidy._lib.version import get_version
+from mopidy.config import Config
 from mopidy.core import Core
 from mopidy.core._state_storage import (
     CoreControllersState,
@@ -14,20 +18,21 @@ from mopidy.core._state_storage import (
     StoredState,
     TracklistControllerState,
 )
+from mopidy.mixer import MixerProxy
 from mopidy.models import Ref, TlTrack, Track
 from mopidy.testing import DummyMixer
 from mopidy.types import DurationMs, Percentage, PlaybackState, TracklistId, Uri
 
 
 def make_backend_mock(
-    actor_classname,
+    actor_classname: str,
     *,
-    uri_schemes,
-    has_library,
-    has_library_browse,
-    has_playback,
-    has_playlists,
-):
+    uri_schemes: list[str],
+    has_library: bool | Exception,
+    has_library_browse: bool | Exception,
+    has_playback: bool | Exception,
+    has_playlists: bool | Exception,
+) -> mock.Mock:
     backend = mock.Mock()
     backend.actor_ref.actor_class.__name__ = actor_classname
     backend.uri_schemes.get.return_value = uri_schemes
@@ -56,7 +61,7 @@ def make_backend_mock(
 
 
 @pytest.fixture
-def backend1():
+def backend1() -> mock.Mock:
     return make_backend_mock(
         "B1",
         uri_schemes=["dummy1"],
@@ -68,7 +73,7 @@ def backend1():
 
 
 @pytest.fixture
-def backend2():
+def backend2() -> mock.Mock:
     return make_backend_mock(
         "B2",
         uri_schemes=["dummy2"],
@@ -80,23 +85,25 @@ def backend2():
 
 
 @pytest.fixture
-def core(backend1, backend2):
+def core(backend1: mock.Mock, backend2: mock.Mock) -> Iterator[Core]:
     yield Core(
-        config={},
+        config=Config({}),
         mixer=None,
         backends=[backend1, backend2],
     )
     pykka.ActorRegistry.stop_all()
 
 
-def test_uri_schemes_has_uris_from_all_backends(core) -> None:
+def test_uri_schemes_has_uris_from_all_backends(core: Core) -> None:
     result = core.get_uri_schemes()
 
     assert "dummy1" in result
     assert "dummy2" in result
 
 
-def test_backend_lists_are_accurate(core, backend1, backend2) -> None:
+def test_backend_lists_are_accurate(
+    core: Core, backend1: mock.Mock, backend2: mock.Mock
+) -> None:
     assert core.backends == [backend1, backend2]
     assert list(core.backends.with_library.keys()) == [
         "dummy1",
@@ -107,7 +114,9 @@ def test_backend_lists_are_accurate(core, backend1, backend2) -> None:
     assert list(core.backends.with_playlists.keys()) == ["dummy2"]
 
 
-def test_exclude_backend_from_sublists_on_error_when_first(backend1, backend2) -> None:
+def test_exclude_backend_from_sublists_on_error_when_first(
+    backend1: mock.Mock, backend2: mock.Mock
+) -> None:
     backend3 = make_backend_mock(
         "B3",
         uri_schemes=["dummy3"],
@@ -118,7 +127,7 @@ def test_exclude_backend_from_sublists_on_error_when_first(backend1, backend2) -
     )
 
     core = Core(
-        config={},
+        config=Config({}),
         mixer=None,
         backends=[backend3, backend1, backend2],
     )
@@ -131,7 +140,7 @@ def test_exclude_backend_from_sublists_on_error_when_first(backend1, backend2) -
 
 
 def test_exclude_backend_from_sublists_on_error_when_not_first(
-    backend1, backend2
+    backend1: mock.Mock, backend2: mock.Mock
 ) -> None:
     backend3 = make_backend_mock(
         "B3",
@@ -143,7 +152,7 @@ def test_exclude_backend_from_sublists_on_error_when_not_first(
     )
 
     core = Core(
-        config={},
+        config=Config({}),
         mixer=None,
         backends=[backend1, backend3, backend2],
     )
@@ -155,7 +164,9 @@ def test_exclude_backend_from_sublists_on_error_when_not_first(
     assert list(core.backends.with_playlists.keys()) == ["dummy2"]
 
 
-def test_backends_with_colliding_uri_schemes_fails(backend1, backend2) -> None:
+def test_backends_with_colliding_uri_schemes_fails(
+    backend1: mock.Mock, backend2: mock.Mock
+) -> None:
     backend2.uri_schemes.get.return_value = ["dummy1", "dummy2"]
 
     with pytest.raises(
@@ -163,30 +174,32 @@ def test_backends_with_colliding_uri_schemes_fails(backend1, backend2) -> None:
         match="Cannot add URI scheme 'dummy1' for B2, it is already handled by B1",
     ):
         Core(
-            config={},
+            config=Config({}),
             mixer=None,
             backends=[backend1, backend2],
         )
 
 
-def test_version(core) -> None:
+def test_version(core: Core) -> None:
     assert core.get_version() == get_version()
 
 
 @pytest.fixture
-def state_file(tmp_path):
+def state_file(tmp_path: Path) -> Path:
     state_file = tmp_path / "core" / "state.json.gz"
     state_file.parent.mkdir()
     return state_file
 
 
 @pytest.fixture
-def mixer():
-    return DummyMixer.start(config={}).proxy()
+def mixer() -> MixerProxy:
+    return cast(MixerProxy, DummyMixer.start(config={}).proxy())
 
 
 @pytest.fixture
-def core_with_state_file(tmp_path, state_file, mixer):
+def core_with_state_file(
+    tmp_path: Path, state_file: Path, mixer: MixerProxy
+) -> Iterator[Core]:
     config = {
         "core": {
             "max_tracklist_length": 10000,
@@ -196,14 +209,14 @@ def core_with_state_file(tmp_path, state_file, mixer):
     }
 
     yield Core(
-        config=config,
+        config=Config(config),
         mixer=mixer,
         backends=[],
     )
     pykka.ActorRegistry.stop_all()
 
 
-def test_save_state(core_with_state_file, state_file) -> None:
+def test_save_state(core_with_state_file: Core, state_file: Path) -> None:
     core_with_state_file._teardown()
 
     assert state_file.is_file()
@@ -229,7 +242,7 @@ def test_save_state(core_with_state_file, state_file) -> None:
     assert data == reload_data
 
 
-def test_load_state_no_file(core_with_state_file) -> None:
+def test_load_state_no_file(core_with_state_file: Core) -> None:
     core_with_state_file._setup()
 
     assert core_with_state_file.mixer.get_mute() is None
@@ -245,7 +258,7 @@ def test_load_state_no_file(core_with_state_file) -> None:
     assert core_with_state_file.history.get_length() == 0
 
 
-def test_load_state_with_data(core_with_state_file, state_file) -> None:
+def test_load_state_with_data(core_with_state_file: Core, state_file: Path) -> None:
     state = StoredState(
         version=get_version(),
         state=CoreControllersState(
@@ -299,7 +312,9 @@ def test_load_state_with_data(core_with_state_file, state_file) -> None:
     assert core_with_state_file.history.get_length() == 2
 
 
-def test_delete_state_file_on_restore(core_with_state_file, state_file) -> None:
+def test_delete_state_file_on_restore(
+    core_with_state_file: Core, state_file: Path
+) -> None:
     state = StoredState(
         version=get_version(),
         state=CoreControllersState(),
