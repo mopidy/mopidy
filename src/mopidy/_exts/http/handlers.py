@@ -65,6 +65,8 @@ def make_mopidy_app_factory(
                 StaticFileHandler,
                 {
                     "path": str(Path(__file__).parent / "data"),
+                    "allowed_origins": http_config["allowed_origins"],
+                    "csrf_protection": http_config["csrf_protection"],
                 },
             ),
             (
@@ -319,12 +321,59 @@ class ClientListHandler(tornado.web.RequestHandler):
 
 
 class StaticFileHandler(tornado.web.StaticFileHandler):
+    """Static files with the same CORS rules as the JSON-RPC handler.
+
+    This handler serves both Mopidy's own files and every extension's
+    ``http:static`` files, so a web client on an allowed origin can fetch
+    e.g. cover art cross-origin, not just call the RPC API.
+    """
+
+    @override
+    def initialize(
+        self,
+        path: str,
+        default_filename: str | None = None,
+        allowed_origins: set[str] | None = None,
+        csrf_protection: bool | None = None,
+    ) -> None:
+        super().initialize(path, default_filename)
+        self.allowed_origins = allowed_origins or set()
+        self.csrf_protection = csrf_protection
+
+    def _allowed_origin(self) -> str | None:
+        if not self.csrf_protection:
+            return None
+        origin = self.request.headers.get("Origin")
+        if origin is None:
+            return None
+        if not check_origin(origin, self.request.headers, self.allowed_origins):
+            return None
+        return origin
+
     @override
     def set_extra_headers(
         self,
         path: str,
     ) -> None:
         set_mopidy_headers(self)
+        origin = self._allowed_origin()
+        if origin is not None:
+            self.set_header("Access-Control-Allow-Origin", origin)
+            self.set_header("Vary", "Origin")
+
+    def options(self, path: str) -> None:
+        del path  # Preflight does not depend on which file is requested.
+        origin = self._allowed_origin()
+        if origin is None:
+            self.set_status(403)
+            self.finish()
+            return
+        self.set_header("Access-Control-Allow-Origin", origin)
+        self.set_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
+        self.set_header("Access-Control-Max-Age", "7200")
+        self.set_header("Vary", "Origin")
+        self.set_status(204)
+        self.finish()
 
 
 class AddSlashHandler(tornado.web.RequestHandler):
