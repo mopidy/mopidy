@@ -1,3 +1,6 @@
+# The module under test is deprecated.
+# ty: ignore[deprecated]
+
 import pytest
 
 from mopidy import exceptions

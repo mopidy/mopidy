@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from unittest import mock
 
 import pytest
@@ -10,17 +11,20 @@ from mopidy.audio._gst.pipeline import (
     GstPlaybackPipeline,
     make_output_bin,
 )
+from mopidy.config import Config
 from mopidy.types import PlaybackState
 
 
 @pytest.fixture
-def pipeline():
-    config = {
-        "audio": {
-            "output": "testoutput",
-            "buffer_time": None,
-        },
-    }
+def pipeline() -> Iterator[GstPlaybackPipeline]:
+    config = Config(
+        {
+            "audio": {
+                "output": "testoutput",
+                "buffer_time": None,
+            },
+        }
+    )
     pipeline = GstPlaybackPipeline(
         config,
         on_bus_message=mock.Mock(),
@@ -32,12 +36,12 @@ def pipeline():
     pipeline.teardown()
 
 
-def test_playbin_plays_audio_only(pipeline) -> None:
+def test_playbin_plays_audio_only(pipeline: GstPlaybackPipeline) -> None:
     assert pipeline.playbin.get_property("flags") == types.GstPlayFlags.AUDIO
 
 
 def test_download_flag_is_passed_to_playbin_if_download_buffering_is_enabled(
-    pipeline,
+    pipeline: GstPlaybackPipeline,
 ) -> None:
     pipeline.set_uri("some:uri", download=True)
 
@@ -46,7 +50,7 @@ def test_download_flag_is_passed_to_playbin_if_download_buffering_is_enabled(
 
 
 def test_download_flag_is_not_passed_to_playbin_if_download_buffering_is_disabled(
-    pipeline,
+    pipeline: GstPlaybackPipeline,
 ) -> None:
     pipeline.set_uri("some:uri", download=False)
 
@@ -54,17 +58,17 @@ def test_download_flag_is_not_passed_to_playbin_if_download_buffering_is_disable
     assert flags == types.GstPlayFlags.AUDIO
 
 
-def test_set_uri_sets_the_uri_on_the_playbin(pipeline) -> None:
+def test_set_uri_sets_the_uri_on_the_playbin(pipeline: GstPlaybackPipeline) -> None:
     pipeline.set_uri("file:///tmp/foo.mp3")
 
     assert pipeline.playbin.get_property("uri") == "file:///tmp/foo.mp3"
 
 
-def test_get_position_is_zero_before_playback(pipeline) -> None:
+def test_get_position_is_zero_before_playback(pipeline: GstPlaybackPipeline) -> None:
     assert pipeline.get_position() == 0
 
 
-def test_set_state_returns_true_on_success(pipeline) -> None:
+def test_set_state_returns_true_on_success(pipeline: GstPlaybackPipeline) -> None:
     assert pipeline.set_state(types.GstState.READY) is True
 
 
@@ -72,7 +76,9 @@ def test_make_output_bin_uses_a_fakesink_for_the_test_output() -> None:
     output_bin = make_output_bin("testoutput")
 
     assert not isinstance(output_bin, GstOutputBin)
-    assert output_bin.get_factory().get_name() == "fakesink"
+    factory = output_bin.get_factory()
+    assert factory
+    assert factory.get_name() == "fakesink"
 
 
 def test_make_output_bin_builds_the_described_output() -> None:
@@ -102,7 +108,9 @@ def test_output_bin_rejects_an_unknown_output() -> None:
         output_bin.add_output("definitelynotanelement")
 
 
-def test_decode_bus_message_ignores_state_changes_from_other_elements(pipeline) -> None:
+def test_decode_bus_message_ignores_state_changes_from_other_elements(
+    pipeline: GstPlaybackPipeline,
+) -> None:
     other = Gst.ElementFactory.make("fakesink")
     message = Gst.Message.new_state_changed(
         other, Gst.State.NULL, Gst.State.READY, Gst.State.VOID_PENDING
@@ -111,7 +119,9 @@ def test_decode_bus_message_ignores_state_changes_from_other_elements(pipeline) 
     assert pipeline._decode_bus_message(message) is None
 
 
-def test_decode_bus_message_decodes_the_playbin_state_change(pipeline) -> None:
+def test_decode_bus_message_decodes_the_playbin_state_change(
+    pipeline: GstPlaybackPipeline,
+) -> None:
     message = Gst.Message.new_state_changed(
         pipeline.playbin, Gst.State.NULL, Gst.State.READY, Gst.State.PLAYING
     )
@@ -123,7 +133,9 @@ def test_decode_bus_message_decodes_the_playbin_state_change(pipeline) -> None:
     )
 
 
-def test_decode_bus_message_decodes_buffering_with_its_mode(pipeline) -> None:
+def test_decode_bus_message_decodes_buffering_with_its_mode(
+    pipeline: GstPlaybackPipeline,
+) -> None:
     message = Gst.Message.new_buffering(pipeline.playbin, 42)
 
     decoded = pipeline._decode_bus_message(message)
@@ -133,13 +145,15 @@ def test_decode_bus_message_decodes_buffering_with_its_mode(pipeline) -> None:
     assert decoded.mode == Gst.BufferingMode.STREAM
 
 
-def test_decode_bus_message_decodes_end_of_stream(pipeline) -> None:
+def test_decode_bus_message_decodes_end_of_stream(
+    pipeline: GstPlaybackPipeline,
+) -> None:
     message = Gst.Message.new_eos(pipeline.playbin)
 
     assert pipeline._decode_bus_message(message) == types.GstEndOfStream()
 
 
-def test_decode_bus_message_decodes_a_warning(pipeline) -> None:
+def test_decode_bus_message_decodes_a_warning(pipeline: GstPlaybackPipeline) -> None:
     error = GLib.Error.new_literal(Gst.CoreError.quark(), "bad", Gst.CoreError.FAILED)
     message = Gst.Message.new_warning(pipeline.playbin, error, "debug text")
 
@@ -149,7 +163,7 @@ def test_decode_bus_message_decodes_a_warning(pipeline) -> None:
     assert decoded.debug == "debug text"
 
 
-def test_decode_bus_message_converts_the_tags(pipeline) -> None:
+def test_decode_bus_message_converts_the_tags(pipeline: GstPlaybackPipeline) -> None:
     taglist = Gst.TagList.new_empty()
     taglist.add_value(Gst.TagMergeMode.APPEND, "title", "a title")
     message = Gst.Message.new_tag(pipeline.playbin, taglist)
@@ -157,7 +171,9 @@ def test_decode_bus_message_converts_the_tags(pipeline) -> None:
     assert pipeline._decode_bus_message(message) == types.GstTag({"title": ["a title"]})
 
 
-def test_decode_bus_message_drops_what_the_audio_layer_ignores(pipeline) -> None:
+def test_decode_bus_message_drops_what_the_audio_layer_ignores(
+    pipeline: GstPlaybackPipeline,
+) -> None:
     message = Gst.Message.new_latency(pipeline.playbin)
 
     assert pipeline._decode_bus_message(message) is None
@@ -179,7 +195,9 @@ def test_gst_state_converts_both_ways() -> None:
     assert types.GstState.PAUSED.value == Gst.State.PAUSED
 
 
-def test_decode_bus_message_drops_extended_message_types(pipeline) -> None:
+def test_decode_bus_message_drops_extended_message_types(
+    pipeline: GstPlaybackPipeline,
+) -> None:
     message = Gst.Message.new_property_notify(pipeline.playbin, "foo", None)
 
     assert pipeline._decode_bus_message(message) is None

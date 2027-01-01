@@ -2,6 +2,7 @@ import subprocess
 import sys
 import textwrap
 import warnings
+from typing import Any
 
 import pytest
 
@@ -20,7 +21,9 @@ from mopidy.audio._utils import supported_uri_schemes
         ("supported_uri_schemes", supported_uri_schemes),
     ],
 )
-def test_import_of_deprecated_name_warns_at_importing_module(name, expected) -> None:
+def test_import_of_deprecated_name_warns_at_importing_module(
+    name: str, expected: Any
+) -> None:
     with warnings.catch_warnings(record=True) as records:
         warnings.simplefilter("always")
         namespace = {}
@@ -37,7 +40,7 @@ def test_import_of_deprecated_name_warns_at_importing_module(name, expected) -> 
 @pytest.mark.parametrize(
     "name", ["Audio", "AudioListener", "AudioProxy", "supported_uri_schemes"]
 )
-def test_attribute_access_of_deprecated_name_warns_at_caller(name) -> None:
+def test_attribute_access_of_deprecated_name_warns_at_caller(name: str) -> None:
     with warnings.catch_warnings(record=True) as records:
         warnings.simplefilter("always")
         getattr(mopidy.audio, name)
@@ -49,7 +52,7 @@ def test_attribute_access_of_deprecated_name_warns_at_caller(name) -> None:
 
 def test_unknown_attribute_raises_attribute_error() -> None:
     with pytest.raises(AttributeError, match="no attribute 'foo'"):
-        _ = mopidy.audio.foo  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[unresolved-attribute]
+        _ = mopidy.audio.foo  # pyright: ignore[reportAttributeAccessIssue]  # ty: ignore[missing-attribute]
 
 
 def test_mopidy_modules_import_with_no_audio_deprecation_warning() -> None:

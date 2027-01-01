@@ -1,6 +1,6 @@
 import threading
 import time
-from typing import ClassVar
+from typing import Any, ClassVar, cast
 from unittest import mock
 
 import pykka
@@ -8,11 +8,13 @@ import pytest
 
 from mopidy._lib import paths
 from mopidy._lib.gi import Gst
+from mopidy.audio._api import AudioProxy
 from mopidy.audio._gst import GstAudio
 from mopidy.audio._gst.pipeline import GstPlaybackPipeline
 from mopidy.audio._gst.types import GstState
 from mopidy.audio._listener import AudioListener
-from mopidy.types import PlaybackState
+from mopidy.config import Config
+from mopidy.types import DurationMs, PlaybackState
 from tests import path_to_data_dir
 
 
@@ -34,7 +36,7 @@ class BaseTest:
             "proxy": {"hostname": ""},
         }
         self.song_uri = paths.path_to_uri(path_to_data_dir("song1.wav"))
-        self.audio = GstAudio.start(config=config, mixer=None).proxy()
+        self.audio = cast(AudioProxy, GstAudio.start(config=config, mixer=None).proxy())
 
     def teardown_method(self) -> None:
         pykka.ActorRegistry.stop_all()
@@ -91,19 +93,19 @@ class TestAudio(BaseTest):
 class DummyAudioListener(pykka.ThreadingActor, AudioListener):
     def __init__(self) -> None:
         super().__init__()
-        self.events = []
-        self.waiters = {}
+        self.events: list[tuple[str, dict[str, Any]]] = []
+        self.waiters: dict[str, threading.Event] = {}
 
-    def on_event(self, event, **kwargs) -> None:
+    def on_event(self, event: str, **kwargs: Any) -> None:
         self.events.append((event, kwargs))
         if event in self.waiters:
             self.waiters[event].set()
 
-    def wait(self, event):
+    def wait(self, event: str) -> threading.Event:
         self.waiters[event] = threading.Event()
         return self.waiters[event]
 
-    def get_events(self):
+    def get_events(self) -> list[tuple[str, dict[str, Any]]]:
         return self.events
 
     def clear_events(self) -> None:
@@ -115,7 +117,7 @@ class TestAudioEvent(BaseTest):
         super().setup_method()
         self.listener = DummyAudioListener.start().proxy()
 
-    def assert_event(self, event, **kwargs) -> None:
+    def assert_event(self, event: str, **kwargs: Any) -> None:
         # Bus messages reach the listener through two actors now, so the
         # event can arrive shortly after the state change completes.
         deadline = time.monotonic() + 1.0
@@ -125,7 +127,7 @@ class TestAudioEvent(BaseTest):
                 raise AssertionError(msg)
             time.sleep(0.005)
 
-    def assert_not_event(self, event, **kwargs) -> None:
+    def assert_not_event(self, event: str, **kwargs: Any) -> None:
         assert (event, kwargs) not in self.listener.get_events().get()
 
     # TODO: test without uri set, with bad uri and gapless...
@@ -317,7 +319,7 @@ class TestAudioEvent(BaseTest):
     def test_position_changed_on_seek_while_stopped(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
-        self.audio.set_position(2000)
+        self.audio.set_position(DurationMs(2000))
 
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_not_event("position_changed", position=0)
@@ -329,7 +331,7 @@ class TestAudioEvent(BaseTest):
 
         self.audio.testing_gst__wait_for_state_change()
         self.listener.clear_events()
-        self.audio.set_position(2000)
+        self.audio.set_position(DurationMs(2000))
 
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("position_changed", position=2000)
@@ -341,7 +343,7 @@ class TestAudioEvent(BaseTest):
 
         self.audio.testing_gst__wait_for_state_change()
         self.listener.clear_events()
-        self.audio.set_position(2000)
+        self.audio.set_position(DurationMs(2000))
 
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("position_changed", position=2000)
@@ -472,30 +474,30 @@ class TestAudioEvent(BaseTest):
 
 
 @pytest.fixture
-def gst_audio():
+def gst_audio() -> GstAudio:
     # Not started as an actor, so there is no real playbin.
-    return GstAudio(config={"proxy": {}}, mixer=None)
+    return GstAudio(config=Config({"proxy": {}}), mixer=None)
 
 
 @pytest.fixture
-def pipeline(gst_audio):
+def pipeline(gst_audio: GstAudio) -> mock.Mock:
     # The pipeline owns the elements, so inject a fake one.
     gst_audio._pipeline = mock.Mock(spec=GstPlaybackPipeline)
     return gst_audio._pipeline
 
 
 @pytest.fixture
-def source():
+def source() -> mock.Mock:
     source = mock.MagicMock()
     source.props = mock.Mock(spec=["is_live"])
     return source
 
 
-def test_state_starts_as_stopped(gst_audio) -> None:
+def test_state_starts_as_stopped(gst_audio: GstAudio) -> None:
     assert gst_audio.state == PlaybackState.STOPPED
 
 
-def test_state_does_not_change_when_in_gst_ready_state(gst_audio) -> None:
+def test_state_does_not_change_when_in_gst_ready_state(gst_audio: GstAudio) -> None:
     gst_audio._on_gst_state_changed(
         GstState.NULL,
         GstState.READY,
@@ -505,7 +507,7 @@ def test_state_does_not_change_when_in_gst_ready_state(gst_audio) -> None:
     assert gst_audio.state == PlaybackState.STOPPED
 
 
-def test_state_changes_from_stopped_to_playing_on_play(gst_audio) -> None:
+def test_state_changes_from_stopped_to_playing_on_play(gst_audio: GstAudio) -> None:
     gst_audio._on_gst_state_changed(
         GstState.NULL,
         GstState.READY,
@@ -525,7 +527,7 @@ def test_state_changes_from_stopped_to_playing_on_play(gst_audio) -> None:
     assert gst_audio.state == PlaybackState.PLAYING
 
 
-def test_state_changes_from_playing_to_paused_on_pause(gst_audio) -> None:
+def test_state_changes_from_playing_to_paused_on_pause(gst_audio: GstAudio) -> None:
     gst_audio.state = PlaybackState.PLAYING
 
     gst_audio._on_gst_state_changed(
@@ -537,7 +539,7 @@ def test_state_changes_from_playing_to_paused_on_pause(gst_audio) -> None:
     assert gst_audio.state == PlaybackState.PAUSED
 
 
-def test_state_changes_from_playing_to_stopped_on_stop(gst_audio) -> None:
+def test_state_changes_from_playing_to_stopped_on_stop(gst_audio: GstAudio) -> None:
     gst_audio.state = PlaybackState.PLAYING
 
     gst_audio._on_gst_state_changed(
@@ -557,7 +559,9 @@ def test_state_changes_from_playing_to_stopped_on_stop(gst_audio) -> None:
     assert gst_audio.state == PlaybackState.STOPPED
 
 
-def test_buffering_pause_when_buffer_empty(gst_audio, pipeline) -> None:
+def test_buffering_pause_when_buffer_empty(
+    gst_audio: GstAudio, pipeline: mock.Mock
+) -> None:
     gst_audio.start_playback()
     pipeline.set_state.assert_called_with(GstState.PLAYING)
     pipeline.set_state.reset_mock()
@@ -567,7 +571,9 @@ def test_buffering_pause_when_buffer_empty(gst_audio, pipeline) -> None:
     assert gst_audio._buffering
 
 
-def test_buffering_stay_paused_when_buffering_finished(gst_audio, pipeline) -> None:
+def test_buffering_stay_paused_when_buffering_finished(
+    gst_audio: GstAudio, pipeline: mock.Mock
+) -> None:
     gst_audio.pause_playback()
     pipeline.set_state.assert_called_with(GstState.PAUSED)
     pipeline.set_state.reset_mock()
@@ -577,7 +583,9 @@ def test_buffering_stay_paused_when_buffering_finished(gst_audio, pipeline) -> N
     assert not gst_audio._buffering
 
 
-def test_buffering_change_to_paused_while_buffering(gst_audio, pipeline) -> None:
+def test_buffering_change_to_paused_while_buffering(
+    gst_audio: GstAudio, pipeline: mock.Mock
+) -> None:
     gst_audio.start_playback()
     pipeline.set_state.assert_called_with(GstState.PLAYING)
     pipeline.set_state.reset_mock()
@@ -592,7 +600,9 @@ def test_buffering_change_to_paused_while_buffering(gst_audio, pipeline) -> None
     assert not gst_audio._buffering
 
 
-def test_buffering_change_to_stopped_while_buffering(gst_audio, pipeline) -> None:
+def test_buffering_change_to_stopped_while_buffering(
+    gst_audio: GstAudio, pipeline: mock.Mock
+) -> None:
     gst_audio.start_playback()
     pipeline.set_state.assert_called_with(GstState.PLAYING)
     pipeline.set_state.reset_mock()
@@ -606,32 +616,32 @@ def test_buffering_change_to_stopped_while_buffering(gst_audio, pipeline) -> Non
     assert not gst_audio._buffering
 
 
-def test_source_setup_not_live_mode(gst_audio, source) -> None:
+def test_source_setup_not_live_mode(gst_audio: GstAudio, source: mock.Mock) -> None:
     gst_audio._live_stream = False
 
-    gst_audio._on_gst_source_setup("dummy", source)
+    gst_audio._on_gst_source_setup(mock.Mock(), source)
 
     source.set_live.assert_not_called()
 
 
-def test_source_setup_live_mode(gst_audio, source) -> None:
+def test_source_setup_live_mode(gst_audio: GstAudio, source: mock.Mock) -> None:
     gst_audio._live_stream = True
 
-    gst_audio._on_gst_source_setup("dummy", source)
+    gst_audio._on_gst_source_setup(mock.Mock(), source)
 
     source.set_live.assert_called_with(True)
 
 
-def test_source_setup_callback(gst_audio, source) -> None:
+def test_source_setup_callback(gst_audio: GstAudio, source: mock.Mock) -> None:
     mock_callback = mock.MagicMock()
     gst_audio.set_source_setup_callback(mock_callback)
 
-    gst_audio._on_gst_source_setup("dummy", source)
+    gst_audio._on_gst_source_setup(mock.Mock(), source)
 
     mock_callback.assert_called_once_with(source)
 
-    gst_audio.set_source_setup_callback(None)
+    gst_audio.set_source_setup_callback(None)  # ty: ignore[invalid-argument-type]
 
-    gst_audio._on_gst_source_setup("dummy", source)
+    gst_audio._on_gst_source_setup(mock.Mock(), source)
 
     mock_callback.assert_called_once()
