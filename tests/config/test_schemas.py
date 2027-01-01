@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -8,7 +9,7 @@ from mopidy.config import schemas, types
 
 
 @pytest.fixture
-def schema():
+def schema() -> schemas.ConfigSchema:
     schema = schemas.ConfigSchema("test")
     schema["foo"] = mock.Mock()
     schema["bar"] = mock.Mock()
@@ -17,15 +18,19 @@ def schema():
 
 
 @pytest.fixture
-def values():
+def values() -> dict[str, Any]:
     return {"bar": "123", "foo": "456", "baz": "678"}
 
 
-def test_config_schema_deserialize(schema, values) -> None:
+def test_config_schema_deserialize(
+    schema: schemas.ConfigSchema, values: dict[str, Any]
+) -> None:
     schema.deserialize(values)
 
 
-def test_config_schema_deserialize_with_missing_value(schema, values) -> None:
+def test_config_schema_deserialize_with_missing_value(
+    schema: schemas.ConfigSchema, values: dict[str, Any]
+) -> None:
     del values["foo"]
 
     result, errors = schema.deserialize(values)
@@ -36,7 +41,9 @@ def test_config_schema_deserialize_with_missing_value(schema, values) -> None:
     assert result == {}
 
 
-def test_config_schema_deserialize_with_extra_value(schema, values) -> None:
+def test_config_schema_deserialize_with_extra_value(
+    schema: schemas.ConfigSchema, values: dict[str, Any]
+) -> None:
     values["extra"] = "123"
 
     result, errors = schema.deserialize(values)
@@ -47,7 +54,9 @@ def test_config_schema_deserialize_with_extra_value(schema, values) -> None:
     assert result == {}
 
 
-def test_config_schema_deserialize_with_deserialization_error(schema, values) -> None:
+def test_config_schema_deserialize_with_deserialization_error(
+    schema: schemas.ConfigSchema, values: dict[str, Any]
+) -> None:
     schema["foo"].deserialize.side_effect = ValueError("failure")
 
     result, errors = schema.deserialize(values)
@@ -59,7 +68,7 @@ def test_config_schema_deserialize_with_deserialization_error(schema, values) ->
 
 
 def test_config_schema_deserialize_with_multiple_deserialization_errors(
-    schema, values
+    schema: schemas.ConfigSchema, values: dict[str, Any]
 ) -> None:
     schema["foo"].deserialize.side_effect = ValueError("failure")
     schema["bar"].deserialize.side_effect = ValueError("other")
@@ -73,7 +82,7 @@ def test_config_schema_deserialize_with_multiple_deserialization_errors(
 
 
 def test_config_schema_deserialize_deserialization_unknown_and_missing_errors(
-    schema, values
+    schema: schemas.ConfigSchema, values: dict[str, Any]
 ) -> None:
     values["extra"] = "123"
     schema["bar"].deserialize.side_effect = ValueError("failure")
@@ -91,7 +100,9 @@ def test_config_schema_deserialize_deserialization_unknown_and_missing_errors(
     assert result["baz"] is None
 
 
-def test_config_schema_deserialize_deprecated_value(schema, values) -> None:
+def test_config_schema_deserialize_deprecated_value(
+    schema: schemas.ConfigSchema, values: dict[str, Any]
+) -> None:
     schema["foo"] = types.Deprecated()
 
     result, errors = schema.deserialize(values)

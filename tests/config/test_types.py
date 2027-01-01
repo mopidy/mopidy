@@ -26,7 +26,7 @@ from mopidy.config import types
         ("a\\nb", "a\nb"),
     ],
 )
-def test_decode(value, expected) -> None:
+def test_decode(value: bytes | str, expected: str) -> None:
     assert types.decode(value) == expected
 
 
@@ -42,7 +42,7 @@ def test_decode(value, expected) -> None:
         (b"a\nb", "a\\nb"),
     ],
 )
-def test_encode(value, expected) -> None:
+def test_encode(value: bytes | str, expected: str) -> None:
     assert types.encode(value) == expected
 
 
@@ -140,7 +140,7 @@ class TestString:
         cv = types.String()
         bytes_string = "æøå".encode()
 
-        result = cv.serialize(bytes_string)
+        result = cv.serialize(bytes_string)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == bytes_string.decode()
@@ -156,7 +156,7 @@ class TestString:
     def test_serialize_none(self) -> None:
         cv = types.String()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
@@ -249,7 +249,7 @@ class TestSecret:
     def test_serialize_none(self) -> None:
         cv = types.Secret()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
@@ -275,7 +275,7 @@ class TestSecret:
     def test_serialize_none_for_display(self) -> None:
         cv = types.Secret()
 
-        result = cv.serialize(None, display=True)
+        result = cv.serialize(None, display=True)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
@@ -449,7 +449,7 @@ class TestBoolean:
 
         cv = types.Boolean()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == "false"
@@ -458,10 +458,10 @@ class TestBoolean:
         cv = types.Boolean()
 
         with pytest.raises(ValueError):
-            cv.serialize([])
+            cv.serialize([])  # ty: ignore[invalid-argument-type]
 
         with pytest.raises(ValueError):
-            cv.serialize("1")
+            cv.serialize("1")  # ty: ignore[invalid-argument-type]
 
 
 class TestPair:
@@ -710,7 +710,7 @@ class TestPair:
         assert result == "|42"
 
         cv = types.Pair(subtypes=(types.String(), types.Path()))
-        result = cv.serialize(("null", "/dev/null"))
+        result = cv.serialize(("null", "/dev/null"))  # ty: ignore[invalid-argument-type]
         assert result == "null|/dev/null"
         result = cv.serialize(("tmp", types._ExpandedPath("/tmp", "/tmp")))
         assert result == "tmp|/tmp"
@@ -738,7 +738,7 @@ class TestPair:
         assert result == f"{sep}42"
 
         cv = types.Pair(separator=sep, subtypes=(types.String(), types.Path()))
-        result = cv.serialize(("null", "/dev/null"))
+        result = cv.serialize(("null", "/dev/null"))  # ty: ignore[invalid-argument-type]
         assert result == f"null{sep}/dev/null"
         result = cv.serialize(("tmp", types._ExpandedPath("/tmp", "/tmp")))
         assert result == f"tmp{sep}/tmp"
@@ -1065,7 +1065,7 @@ class TestList:
             "foo \n bar \n \n baz",
         ),
     )
-    def test_deserialize_ignores_blanks(self, value) -> None:
+    def test_deserialize_ignores_blanks(self, value: str) -> None:
         cv = types.List()
 
         result = cv.deserialize(value)
@@ -1082,7 +1082,7 @@ class TestList:
     def test_serialize_sets(self) -> None:
         cv = types.List(unique=True)
 
-        result = cv.serialize({"foo", "bar", "baz"})
+        result = cv.serialize(frozenset({"foo", "bar", "baz"}))
 
         assert isinstance(result, str)
         assert "\n  foo" in result
@@ -1092,7 +1092,7 @@ class TestList:
     def test_serialize_none(self) -> None:
         cv = types.List()
 
-        result = cv.serialize(None)
+        result = cv.serialize(None)  # ty: ignore[invalid-argument-type]
 
         assert isinstance(result, str)
         assert result == ""
@@ -1104,7 +1104,7 @@ class TestList:
             ("foo", "bar", "", "", "baz"),
         ),
     )
-    def test_serialize_ignores_blanks(self, value) -> None:
+    def test_serialize_ignores_blanks(self, value: tuple[str, ...]) -> None:
         cv = types.List()
 
         result = cv.serialize(value)
@@ -1114,7 +1114,7 @@ class TestList:
     def test_serialize_ignores_blanks_sets(self) -> None:
         cv = types.List(unique=True)
 
-        result = cv.serialize({"foo", "", "bar", "baz"})
+        result = cv.serialize(frozenset({"foo", "", "bar", "baz"}))
         assert "\n  foo" in result
         assert "\n  bar" in result
         assert "\n  baz" in result
@@ -1231,7 +1231,7 @@ class TestLogLevel:
 
 class TestHostname:
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_conversion_success(self, getaddrinfo_mock) -> None:
+    def test_deserialize_conversion_success(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname()
 
         cv.deserialize("example.com")
@@ -1239,7 +1239,7 @@ class TestHostname:
         getaddrinfo_mock.assert_called_once_with("example.com", None)
 
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_conversion_failure(self, getaddrinfo_mock) -> None:
+    def test_deserialize_conversion_failure(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname()
         getaddrinfo_mock.side_effect = socket.error
 
@@ -1247,7 +1247,7 @@ class TestHostname:
             cv.deserialize("example.com")
 
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_enforces_required(self, getaddrinfo_mock) -> None:
+    def test_deserialize_enforces_required(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname()
 
         with pytest.raises(ValueError):
@@ -1259,7 +1259,7 @@ class TestHostname:
         assert getaddrinfo_mock.call_count == 0
 
     @mock.patch("socket.getaddrinfo")
-    def test_deserialize_respects_optional(self, getaddrinfo_mock) -> None:
+    def test_deserialize_respects_optional(self, getaddrinfo_mock: mock.Mock) -> None:
         cv = types.Hostname(optional=True)
 
         assert cv.deserialize("") is None
@@ -1267,7 +1267,7 @@ class TestHostname:
         assert getaddrinfo_mock.call_count == 0
 
     @mock.patch("mopidy._lib.paths.expand_path")
-    def test_deserialize_with_unix_socket(self, expand_path_mock) -> None:
+    def test_deserialize_with_unix_socket(self, expand_path_mock: mock.Mock) -> None:
         cv = types.Hostname()
 
         assert cv.deserialize("unix:/tmp/mopidy.socket") is not None
@@ -1302,7 +1302,7 @@ class TestPort:
 
 class TestExpandedPath:
     def test_is_str(self) -> None:
-        assert isinstance(types._ExpandedPath(b"/tmp", b"foo"), str)
+        assert isinstance(types._ExpandedPath("/tmp", "foo"), str)
 
     def test_stores_both_expanded_and_original_path(self) -> None:
         original = "~"
@@ -1350,7 +1350,7 @@ class TestPath:
     def test_serialize_supports_unicode_string(self) -> None:
         cv = types.Path()
 
-        assert cv.serialize("æøå") == "æøå"
+        assert cv.serialize("æøå") == "æøå"  # ty: ignore[invalid-argument-type]
 
     def test_serialize_none(self) -> None:
         cv = types.Path()
