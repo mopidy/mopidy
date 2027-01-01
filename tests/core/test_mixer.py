@@ -146,74 +146,83 @@ def bad_mixer() -> mock.Mock:
     return bad_mixer
 
 
+@pytest.fixture
+def core_with_bad_mixer(bad_mixer: mock.Mock) -> core.Core:
+    return core.Core(
+        config=Config({}),
+        mixer=bad_mixer,
+        backends=[],
+    )
+
+
 def test_get_volume_bad_backend_raises_exception(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.get_volume.return_value.get.side_effect = Exception
-    assert core_without_mixer.mixer.get_volume() is None
+    assert core_with_bad_mixer.mixer.get_volume() is None
 
 
 def test_get_volume_bad_backend_returns_too_small_value(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.get_volume.return_value.get.return_value = -1
-    assert core_without_mixer.mixer.get_volume() is None
+    assert core_with_bad_mixer.mixer.get_volume() is None
 
 
 def test_get_volume_bad_backend_returns_too_large_value(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.get_volume.return_value.get.return_value = 1000
-    assert core_without_mixer.mixer.get_volume() is None
+    assert core_with_bad_mixer.mixer.get_volume() is None
 
 
 def test_get_volume_bad_backend_returns_wrong_type(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.get_volume.return_value.get.return_value = "12"
-    assert core_without_mixer.mixer.get_volume() is None
+    assert core_with_bad_mixer.mixer.get_volume() is None
 
 
 def test_set_volume_bad_backend_raises_exception(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.set_volume.return_value.get.side_effect = Exception
-    assert not core_without_mixer.mixer.set_volume(Percentage(30))
+    assert not core_with_bad_mixer.mixer.set_volume(Percentage(30))
 
 
 def test_set_volume_bad_backend_returns_wrong_type(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.set_volume.return_value.get.return_value = "done"
-    assert not core_without_mixer.mixer.set_volume(Percentage(30))
+    assert not core_with_bad_mixer.mixer.set_volume(Percentage(30))
 
 
 def test_get_mute_bad_backend_raises_exception(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.get_mute.return_value.get.side_effect = Exception
-    assert core_without_mixer.mixer.get_mute() is None
+    assert core_with_bad_mixer.mixer.get_mute() is None
 
 
 def test_get_mute_bad_backend_returns_wrong_type(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.get_mute.return_value.get.return_value = "12"
-    assert core_without_mixer.mixer.get_mute() is None
+    assert core_with_bad_mixer.mixer.get_mute() is None
 
 
 def test_set_mute_bad_backend_raises_exception(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.set_mute.return_value.get.side_effect = Exception
-    assert not core_without_mixer.mixer.set_mute(True)
+    assert not core_with_bad_mixer.mixer.set_mute(True)
 
 
 def test_set_mute_bad_backend_returns_wrong_type(
-    bad_mixer: mock.Mock, core_without_mixer: core.Core
+    bad_mixer: mock.Mock, core_with_bad_mixer: core.Core
 ) -> None:
     bad_mixer.set_mute.return_value.get.return_value = "done"
-    assert not core_without_mixer.mixer.set_mute(True)
+    assert not core_with_bad_mixer.mixer.set_mute(True)
 
 
 def test_state_save_mute(core_with_mixer_proxy: core.Core) -> None:
