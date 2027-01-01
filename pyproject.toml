@@ -146,7 +146,6 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
-    "ANN",     # flake8-annotations
     "ARG",     # flake8-unused-arguments
     "D",       # pydocstyle
     "FBT",     # flake8-boolean-trap
