@@ -20,6 +20,8 @@ def static_server(tornado_server):
                 {
                     "path": Path(__file__).parent,
                     "default_filename": "test_handlers.py",
+                    "allowed_origins": {"localhost:8080"},
+                    "csrf_protection": True,
                 },
             ),
         ],
@@ -33,6 +35,40 @@ def test_static_handler(static_server):
     assert response.code == 200
     assert response.headers["X-Mopidy-Version"] == get_version()
     assert response.headers["Cache-Control"] == "no-cache"
+
+
+def test_static_allowed_origin_gets_cors_header(static_server):
+    response = static_server.fetch(
+        "/test_handlers.py",
+        method="GET",
+        headers={"Origin": "http://localhost:8080"},
+    )
+
+    assert response.code == 200
+    assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:8080"
+
+
+def test_static_disallowed_origin_gets_no_cors_header(static_server):
+    response = static_server.fetch(
+        "/test_handlers.py",
+        method="GET",
+        headers={"Origin": "http://evil.example"},
+    )
+
+    assert response.code == 200
+    assert "Access-Control-Allow-Origin" not in response.headers
+
+
+def test_static_options_preflight(static_server):
+    response = static_server.fetch(
+        "/test_handlers.py",
+        method="OPTIONS",
+        headers={"Origin": "http://localhost:8080"},
+    )
+
+    assert response.code == 204
+    assert response.headers["Access-Control-Allow-Origin"] == "http://localhost:8080"
+    assert response.headers["Access-Control-Max-Age"] == "7200"
 
 
 def test_static_default_filename(static_server):
