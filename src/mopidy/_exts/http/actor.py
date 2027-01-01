@@ -199,6 +199,9 @@ class HttpServer(threading.Thread):
         return result
 
     def _get_static_request_handlers(self) -> list[RequestRule]:
+        http_config = cast(HttpConfig, self.config[Extension.ext_name])
+        allowed_origins = http_config.get("allowed_origins", frozenset())
+        csrf_protection = http_config.get("csrf_protection", True)
         result = list[RequestRule]()
         for static in self.statics:
             result.append((f"/{static['name']}", handlers.AddSlashHandler))
@@ -206,7 +209,12 @@ class HttpServer(threading.Thread):
                 (
                     f"/{static['name']}/(.*)",
                     handlers.StaticFileHandler,
-                    {"path": static["path"], "default_filename": "index.html"},
+                    {
+                        "path": static["path"],
+                        "default_filename": "index.html",
+                        "allowed_origins": allowed_origins,
+                        "csrf_protection": csrf_protection,
+                    },
                 ),
             )
             logger.debug("Loaded static HTTP extension: %s", static["name"])
