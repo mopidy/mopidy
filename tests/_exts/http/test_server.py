@@ -7,7 +7,8 @@ import tornado.escape
 import tornado.web
 import tornado.wsgi
 
-from mopidy._exts.http import actor, handlers
+from mopidy._exts.http import handlers
+from mopidy._exts.http.server import HttpServer
 from mopidy._lib.version import get_version
 
 
@@ -40,7 +41,7 @@ def make_mopidy_app(**http_config):
         },
     ]
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
@@ -246,7 +247,7 @@ def static_files_server(tornado_server):
         },
     ]
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
@@ -306,7 +307,7 @@ def wsgi_server(tornado_server):
 
     apps = [{"name": "wsgi", "factory": wsgi_app_factory}]
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
@@ -353,7 +354,7 @@ def default_app_server(tornado_server):
 
     apps = [{"name": "default_app", "factory": default_webapp_factory}]
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
@@ -399,7 +400,7 @@ def static_default_app_server(tornado_server):
         },
     ]
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
@@ -496,7 +497,7 @@ def secure_cookie_server(tornado_server, tmp_path):
         },
     ]
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
@@ -552,7 +553,7 @@ def test_get_secure_cookie(tmp_path):
     }
     core = mock.Mock()
 
-    http_server = actor.HttpServer(
+    http_server = HttpServer(
         config=config,
         core=core,
         sockets=[],
