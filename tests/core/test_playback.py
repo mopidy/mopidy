@@ -1703,7 +1703,7 @@ class TestBackendSelection:
         if pending:
             self.core.stream_changed(uri=pending.track.uri)
         else:
-            self.core.stream_changed(uri=None)  # ty: ignore[invalid-argument-type]
+            self.core.stream_changed(uri=None)
 
     def test_play_selects_dummy1_backend(self) -> None:
         self.core.playback.play(self.tl_tracks[0].tlid)
