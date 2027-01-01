@@ -34,21 +34,21 @@ def dumps(items):
         ("/test.mp3", "file", "file:///test.mp3"),
     ],
 )
-def test_path_to_uri(path, scheme, expected):
+def test_path_to_uri(path, scheme, expected) -> None:
     if scheme is not None:
         assert path_to_uri(pathlib.Path(path), scheme) == expected
     else:
         assert path_to_uri(pathlib.Path(path)) == expected
 
 
-def test_latin1_path_to_uri():
+def test_latin1_path_to_uri() -> None:
     bytes_path = "æøå.m3u".encode("latin-1")
     path = pathlib.Path(bytes_path.decode(errors="surrogateescape"))
 
     assert translator.path_to_uri(path) == "m3u:%E6%F8%E5.m3u"
 
 
-def test_utf8_path_to_uri():
+def test_utf8_path_to_uri() -> None:
     bytes_path = "æøå.m3u".encode()
     path = pathlib.Path(bytes_path.decode())
 
@@ -64,11 +64,11 @@ def test_utf8_path_to_uri():
         ("testæ.m3u", "testæ"),
     ],
 )
-def test_name_from_path(path, expected):
+def test_name_from_path(path, expected) -> None:
     assert translator.name_from_path(pathlib.Path(path)) == expected
 
 
-def test_path_from_name():
+def test_path_from_name() -> None:
     assert path_from_name("test") == pathlib.Path("test")
     assert path_from_name("test", ".m3u") == pathlib.Path("test.m3u")
     assert path_from_name("foo/bar", sep="-") == pathlib.Path("foo-bar")
@@ -81,7 +81,7 @@ def test_path_from_name():
         ("Test Playlist.m3u", ("m3u:Test%20Playlist.m3u", "Test Playlist")),
     ],
 )
-def test_path_to_ref(path, expected):
+def test_path_to_ref(path, expected) -> None:
     result = path_to_ref(pathlib.Path(path))
     assert Ref.playlist(uri=expected[0], name=expected[1]) == result
 
@@ -102,7 +102,7 @@ def test_path_to_ref(path, expected):
         ),
     ],
 )
-def test_load_items(contents, basedir, expected):
+def test_load_items(contents, basedir, expected) -> None:
     result = loads(contents, pathlib.Path(basedir))
     if expected is not None:
         assert [Ref.track(uri=expected[0], name=expected[1])] == result
@@ -110,7 +110,7 @@ def test_load_items(contents, basedir, expected):
         assert result == []
 
 
-def test_dump_items():
+def test_dump_items() -> None:
     assert dumps([]) == ""
     assert dumps([Ref.track(uri="file:///test.mp3", name=None)]) == (
         "file:///test.mp3\n"
@@ -129,7 +129,7 @@ def test_dump_items():
     )
 
 
-def test_playlist():
+def test_playlist() -> None:
     path = pathlib.Path("test.m3u")
 
     assert playlist(path) == Playlist(uri="m3u:test.m3u", name="test")

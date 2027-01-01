@@ -11,7 +11,7 @@ from tests.factories import (
 )
 
 
-def test_uri():
+def test_uri() -> None:
     uri = "an_uri"
     result = SearchResultFactory.build(uri=uri)
     assert result.uri == uri
@@ -19,7 +19,7 @@ def test_uri():
         result.uri = None
 
 
-def test_tracks():
+def test_tracks() -> None:
     tracks = TrackFactory.batch(3)
     result = SearchResultFactory.build(tracks=tracks)
     assert list(result.tracks) == tracks
@@ -27,7 +27,7 @@ def test_tracks():
         result.tracks = ()
 
 
-def test_artists():
+def test_artists() -> None:
     artists = ArtistFactory.batch(3)
     result = SearchResultFactory.build(artists=artists)
     assert list(result.artists) == artists
@@ -35,7 +35,7 @@ def test_artists():
         result.artists = ()
 
 
-def test_albums():
+def test_albums() -> None:
     albums = AlbumFactory.batch(3)
     result = SearchResultFactory.build(albums=albums)
     assert list(result.albums) == albums
@@ -43,14 +43,14 @@ def test_albums():
         result.albums = ()
 
 
-def test_repr_without_results():
+def test_repr_without_results() -> None:
     assert (
         repr(SearchResult(uri=Uri("uri")))
         == "SearchResult(uri='uri', tracks=(), artists=(), albums=())"
     )
 
 
-def test_serialize_without_results():
+def test_serialize_without_results() -> None:
     assert SearchResult(uri=Uri("uri")).serialize() == {
         "__model__": "SearchResult",
         "uri": "uri",

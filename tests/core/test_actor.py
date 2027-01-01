@@ -89,14 +89,14 @@ def core(backend1, backend2):
     pykka.ActorRegistry.stop_all()
 
 
-def test_uri_schemes_has_uris_from_all_backends(core):
+def test_uri_schemes_has_uris_from_all_backends(core) -> None:
     result = core.get_uri_schemes()
 
     assert "dummy1" in result
     assert "dummy2" in result
 
 
-def test_backend_lists_are_accurate(core, backend1, backend2):
+def test_backend_lists_are_accurate(core, backend1, backend2) -> None:
     assert core.backends == [backend1, backend2]
     assert list(core.backends.with_library.keys()) == [
         "dummy1",
@@ -107,7 +107,7 @@ def test_backend_lists_are_accurate(core, backend1, backend2):
     assert list(core.backends.with_playlists.keys()) == ["dummy2"]
 
 
-def test_exclude_backend_from_sublists_on_error_when_first(backend1, backend2):
+def test_exclude_backend_from_sublists_on_error_when_first(backend1, backend2) -> None:
     backend3 = make_backend_mock(
         "B3",
         uri_schemes=["dummy3"],
@@ -130,7 +130,9 @@ def test_exclude_backend_from_sublists_on_error_when_first(backend1, backend2):
     assert list(core.backends.with_playlists.keys()) == ["dummy2"]
 
 
-def test_exclude_backend_from_sublists_on_error_when_not_first(backend1, backend2):
+def test_exclude_backend_from_sublists_on_error_when_not_first(
+    backend1, backend2
+) -> None:
     backend3 = make_backend_mock(
         "B3",
         uri_schemes=["dummy3"],
@@ -153,7 +155,7 @@ def test_exclude_backend_from_sublists_on_error_when_not_first(backend1, backend
     assert list(core.backends.with_playlists.keys()) == ["dummy2"]
 
 
-def test_backends_with_colliding_uri_schemes_fails(backend1, backend2):
+def test_backends_with_colliding_uri_schemes_fails(backend1, backend2) -> None:
     backend2.uri_schemes.get.return_value = ["dummy1", "dummy2"]
 
     with pytest.raises(
@@ -167,7 +169,7 @@ def test_backends_with_colliding_uri_schemes_fails(backend1, backend2):
         )
 
 
-def test_version(core):
+def test_version(core) -> None:
     assert core.get_version() == get_version()
 
 
@@ -201,7 +203,7 @@ def core_with_state_file(tmp_path, state_file, mixer):
     pykka.ActorRegistry.stop_all()
 
 
-def test_save_state(core_with_state_file, state_file):
+def test_save_state(core_with_state_file, state_file) -> None:
     core_with_state_file._teardown()
 
     assert state_file.is_file()
@@ -227,7 +229,7 @@ def test_save_state(core_with_state_file, state_file):
     assert data == reload_data
 
 
-def test_load_state_no_file(core_with_state_file):
+def test_load_state_no_file(core_with_state_file) -> None:
     core_with_state_file._setup()
 
     assert core_with_state_file.mixer.get_mute() is None
@@ -243,7 +245,7 @@ def test_load_state_no_file(core_with_state_file):
     assert core_with_state_file.history.get_length() == 0
 
 
-def test_load_state_with_data(core_with_state_file, state_file):
+def test_load_state_with_data(core_with_state_file, state_file) -> None:
     state = StoredState(
         version=get_version(),
         state=CoreControllersState(
@@ -297,7 +299,7 @@ def test_load_state_with_data(core_with_state_file, state_file):
     assert core_with_state_file.history.get_length() == 2
 
 
-def test_delete_state_file_on_restore(core_with_state_file, state_file):
+def test_delete_state_file_on_restore(core_with_state_file, state_file) -> None:
     state = StoredState(
         version=get_version(),
         state=CoreControllersState(),

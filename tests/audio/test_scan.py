@@ -33,7 +33,7 @@ def errors():
 
 @pytest.fixture
 def scan(result, errors):
-    def scan(paths):
+    def scan(paths) -> None:
         scanner = make_scanner()
         for path in paths:
             uri = path_to_uri(path)
@@ -45,12 +45,12 @@ def scan(result, errors):
     return scan
 
 
-def check(result, name, key, value):
+def check(result, name, key, value) -> None:
     name = path_to_data_dir(name)
     assert result[name].tags[key] == value
 
 
-def check_if_missing_plugin(result):
+def check_if_missing_plugin(result) -> None:
     for path, scan_result in result.items():
         if path.suffix != ".mp3":
             continue
@@ -59,20 +59,20 @@ def check_if_missing_plugin(result):
             pytest.skip(msg)
 
 
-def test_result_carries_the_scanned_uri(scan, result):
+def test_result_carries_the_scanned_uri(scan, result) -> None:
     scan(find("scanner/simple"))
 
     ogg = path_to_data_dir("scanner/simple/song1.ogg")
     assert result[ogg].uri == path_to_uri(ogg)
 
 
-def test_tags_is_set(scan, result):
+def test_tags_is_set(scan, result) -> None:
     scan(find("scanner/simple"))
 
     assert next(iter(result.values())).tags
 
 
-def test_errors_is_not_set(scan, result, errors):
+def test_errors_is_not_set(scan, result, errors) -> None:
     scan(find("scanner/simple"))
 
     check_if_missing_plugin(result)
@@ -80,7 +80,7 @@ def test_errors_is_not_set(scan, result, errors):
     assert not errors
 
 
-def test_duration_is_set(scan, result):
+def test_duration_is_set(scan, result) -> None:
     scan(find("scanner/simple"))
 
     check_if_missing_plugin(result)
@@ -91,7 +91,7 @@ def test_duration_is_set(scan, result):
     assert result[ogg].duration == 4704
 
 
-def test_seekable_is_set(scan, result):
+def test_seekable_is_set(scan, result) -> None:
     scan(find("scanner/simple"))
 
     check_if_missing_plugin(result)
@@ -100,7 +100,7 @@ def test_seekable_is_set(scan, result):
     assert result[ogg].seekable is True
 
 
-def test_artist_is_set(scan, result):
+def test_artist_is_set(scan, result) -> None:
     scan(find("scanner/simple"))
 
     check_if_missing_plugin(result)
@@ -109,7 +109,7 @@ def test_artist_is_set(scan, result):
     check(result, "scanner/simple/song1.ogg", "artist", ["name"])
 
 
-def test_album_is_set(scan, result):
+def test_album_is_set(scan, result) -> None:
     scan(find("scanner/simple"))
 
     check_if_missing_plugin(result)
@@ -118,7 +118,7 @@ def test_album_is_set(scan, result):
     check(result, "scanner/simple/song1.ogg", "album", ["albumname"])
 
 
-def test_track_is_set(scan, result):
+def test_track_is_set(scan, result) -> None:
     scan(find("scanner/simple"))
 
     check_if_missing_plugin(result)
@@ -127,17 +127,17 @@ def test_track_is_set(scan, result):
     check(result, "scanner/simple/song1.ogg", "title", ["trackname"])
 
 
-def test_nonexistent_dir_does_not_fail(scan, errors):
+def test_nonexistent_dir_does_not_fail(scan, errors) -> None:
     scan(find("scanner/does-not-exist"))
     assert not errors
 
 
-def test_other_media_is_ignored(scan, result):
+def test_other_media_is_ignored(scan, result) -> None:
     scan(find("scanner/image"))
     assert not next(iter(result.values())).playable
 
 
-def test_log_file_that_gst_thinks_is_mpeg_1_is_ignored(scan, result):
+def test_log_file_that_gst_thinks_is_mpeg_1_is_ignored(scan, result) -> None:
     scan([path_to_data_dir("scanner/example.log")])
 
     check_if_missing_plugin(result)
@@ -146,19 +146,19 @@ def test_log_file_that_gst_thinks_is_mpeg_1_is_ignored(scan, result):
     assert result[log].duration is None
 
 
-def test_empty_wav_file(scan, result):
+def test_empty_wav_file(scan, result) -> None:
     scan([path_to_data_dir("scanner/empty.wav")])
     wav = path_to_data_dir("scanner/empty.wav")
     assert result[wav].duration == 0
 
 
-def test_uri_list(scan, result):
+def test_uri_list(scan, result) -> None:
     path = path_to_data_dir("scanner/playlist.m3u")
     scan([path])
     assert result[path].mime == "text/uri-list"
 
 
-def test_text_plain(scan, result, errors):
+def test_text_plain(scan, result, errors) -> None:
     # GStreamer either fails to typefind plain text at all, or, since
     # 1.28.5, types .txt as application/x-subtitle by extension.
     # Neither outcome is playable.
@@ -167,7 +167,7 @@ def test_text_plain(scan, result, errors):
     assert path in errors or not result[path].playable
 
 
-def test_scan_uses_the_default_timeout(mocker):
+def test_scan_uses_the_default_timeout(mocker) -> None:
     gst_read = mocker.patch("mopidy.audio.scan.GstRead")
     uri = path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
 
@@ -176,7 +176,7 @@ def test_scan_uses_the_default_timeout(mocker):
     assert gst_read.call_args.kwargs["timeout"] == 4321
 
 
-def test_per_call_timeout_overrides_the_default(mocker):
+def test_per_call_timeout_overrides_the_default(mocker) -> None:
     gst_read = mocker.patch("mopidy.audio.scan.GstRead")
     uri = path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
 
@@ -185,11 +185,11 @@ def test_per_call_timeout_overrides_the_default(mocker):
     assert gst_read.call_args.kwargs["timeout"] == 1234
 
 
-def test_uri_scheme_without_a_source_element_gives_scanner_error():
+def test_uri_scheme_without_a_source_element_gives_scanner_error() -> None:
     with pytest.raises(exceptions.ScannerError, match="nosuchscheme"):
         make_scanner().scan("nosuchscheme:foo")
 
 
 @pytest.mark.skip(reason="Not implemented")
-def test_song_without_time_is_handeled():
+def test_song_without_time_is_handeled() -> None:
     pass

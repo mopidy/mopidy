@@ -20,13 +20,13 @@ def audio():
 
 
 class ConfigOnlyBackend(pykka.ThreadingActor, backend.Backend):
-    def __init__(self, *, config):
+    def __init__(self, *, config) -> None:
         super().__init__(config=config)
         self.config = config
 
 
 class AudioBackend(pykka.ThreadingActor, backend.Backend):
-    def __init__(self, *, config, audio):
+    def __init__(self, *, config, audio) -> None:
         super().__init__(config=config, audio=audio)
         self.audio = audio
 
@@ -42,7 +42,9 @@ class BackendFirstNoInitBackend(backend.Backend, pykka.ThreadingActor):
 @pytest.mark.parametrize(
     "backend_class", [ConfigOnlyBackend, NoInitBackend, BackendFirstNoInitBackend]
 )
-def test_backend_without_audio_argument_starts_with_no_warning(audio, backend_class):
+def test_backend_without_audio_argument_starts_with_no_warning(
+    audio, backend_class
+) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         proxy = start_backend_actor(backend_class, config={}, audio=audio)
@@ -50,7 +52,7 @@ def test_backend_without_audio_argument_starts_with_no_warning(audio, backend_cl
     assert proxy.ping().get() is True
 
 
-def test_backend_with_audio_argument_gets_audio_and_warns(audio):
+def test_backend_with_audio_argument_gets_audio_and_warns(audio) -> None:
     with pytest.warns(DeprecationWarning, match="AudioBackend") as records:
         proxy = start_backend_actor(AudioBackend, config={}, audio=audio)
 
@@ -61,7 +63,7 @@ def test_backend_with_audio_argument_gets_audio_and_warns(audio):
 class PlayingBackend(backend.Backend, pykka.ThreadingActor):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme("dummy")]
 
-    def __init__(self, *, config):
+    def __init__(self, *, config) -> None:
         super().__init__(config=config)
         self.library = TrackLibraryProvider(backend=self)
         self.playback = backend.PlaybackProvider(backend=self)
@@ -72,7 +74,7 @@ class TrackLibraryProvider(backend.LibraryProvider):
         return [Track(uri=uri, length=1234)]
 
 
-def test_backend_without_audio_argument_plays_track(audio):
+def test_backend_without_audio_argument_plays_track(audio) -> None:
     config = {"core": {"max_tracklist_length": 10000}}
     proxy = start_backend_actor(PlayingBackend, config=config, audio=audio)
     core = Core(config=config, audio=audio, backends=[proxy])

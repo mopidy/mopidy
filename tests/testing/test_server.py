@@ -16,7 +16,7 @@ from mopidy.types import Uri, UriScheme
 from tests.testing import TRACK_A, TRACK_B, play
 
 
-def test_wait_for_core_puts_core_events_in_the_inbox_of_listeners(recorder):
+def test_wait_for_core_puts_core_events_in_the_inbox_of_listeners(recorder) -> None:
     lookup_started = threading.Event()
     release_lookup = threading.Event()
 
@@ -42,7 +42,7 @@ def test_wait_for_core_puts_core_events_in_the_inbox_of_listeners(recorder):
         assert recorder.get_event_names().get() == ["options_changed"]
 
 
-def test_exit_stops_all_actors_after_an_exception():
+def test_exit_stops_all_actors_after_an_exception() -> None:
     before = set(pykka.ActorRegistry.get_all())
 
     started = set()
@@ -56,7 +56,7 @@ def test_exit_stops_all_actors_after_an_exception():
     assert set(pykka.ActorRegistry.get_all()) == before
 
 
-def test_enter_failure_stops_the_started_actors():
+def test_enter_failure_stops_the_started_actors() -> None:
     class FailingBackend(DummyBackend):
         def __init__(self, config: Config) -> None:
             super().__init__(config)
@@ -70,7 +70,7 @@ def test_enter_failure_stops_the_started_actors():
     assert set(pykka.ActorRegistry.get_all()) == before
 
 
-def test_exit_deletes_the_data_dir():
+def test_exit_deletes_the_data_dir() -> None:
     with DummyServer() as server:
         data_dir = Path(server.config["core"]["data_dir"])
         assert data_dir.is_dir()
@@ -78,7 +78,7 @@ def test_exit_deletes_the_data_dir():
     assert not data_dir.exists()
 
 
-def test_config_is_merged_over_the_core_defaults():
+def test_config_is_merged_over_the_core_defaults() -> None:
     with DummyServer(
         config={"core": {"max_tracklist_length": 1}, "dummy": {"x": 1}}
     ) as server:
@@ -92,7 +92,7 @@ def test_config_is_merged_over_the_core_defaults():
         assert server.config["dummy"] == {"x": 1}
 
 
-def test_config_is_read_only(server):
+def test_config_is_read_only(server) -> None:
     with pytest.raises(TypeError):
         server.config["core"]["restore_state"] = True  # pyright: ignore[reportIndexIssue]
 
@@ -112,14 +112,14 @@ class ConfigBackendProxy(backend.BackendProxy):
     get_config = proxy_method(ConfigBackend.get_config)
 
 
-def test_backends_get_the_merged_config():
+def test_backends_get_the_merged_config() -> None:
     with DummyServer[ConfigBackendProxy](
         backend=ConfigBackend, config={"core": {"x": 1}}
     ) as server:
         assert server.backend.get_config().get() == server.config
 
 
-def test_backends_lists_the_first_backend_first():
+def test_backends_lists_the_first_backend_first() -> None:
     with DummyServer(backend=ConfigBackend, extra_backends=[DummyBackend]) as server:
         schemes = [b.uri_schemes.get() for b in server.backends]
 
@@ -127,7 +127,7 @@ def test_backends_lists_the_first_backend_first():
         assert server.core.get_uri_schemes().get() == ["config", "dummy"]
 
 
-def test_backend_that_takes_audio_gives_a_deprecation_warning():
+def test_backend_that_takes_audio_gives_a_deprecation_warning() -> None:
     class OldBackend(DummyBackend):
         def __init__(self, config: Config, audio: Any) -> None:
             super().__init__(config)
@@ -139,7 +139,7 @@ def test_backend_that_takes_audio_gives_a_deprecation_warning():
         pass
 
 
-def test_core_has_no_mixer_if_mixer_is_false():
+def test_core_has_no_mixer_if_mixer_is_false() -> None:
     with DummyServer(mixer=False) as server:
         assert server.core.mixer.set_volume(50).get() is False
         assert server.core.mixer.set_mute(True).get() is False
@@ -147,7 +147,7 @@ def test_core_has_no_mixer_if_mixer_is_false():
         assert server.core.mixer.get_mute().get() is None
 
 
-def test_mixer_attribute_raises_if_mixer_is_false():
+def test_mixer_attribute_raises_if_mixer_is_false() -> None:
     with (
         DummyServer(mixer=False) as server,
         pytest.raises(RuntimeError, match="no mixer"),

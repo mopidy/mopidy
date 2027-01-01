@@ -5,7 +5,7 @@ from mopidy.models import Track
 from mopidy.types import DurationMs
 
 
-def test_audio_argument_warns_at_caller():
+def test_audio_argument_warns_at_caller() -> None:
     with pytest.warns(DeprecationWarning, match="PlaybackProvider") as records:
         backend.PlaybackProvider(object(), None)  # ty: ignore[invalid-argument-type]
 
@@ -25,13 +25,13 @@ def test_audio_argument_warns_at_caller():
         ("get_time_position", ()),
     ],
 )
-def test_method_without_audio_actor_raises_runtime_error(method, args):
+def test_method_without_audio_actor_raises_runtime_error(method, args) -> None:
     provider = backend.PlaybackProvider(backend=None)  # ty: ignore[invalid-argument-type]
 
     with pytest.raises(RuntimeError, match="DummyServer"):
         getattr(provider, method)(*args)
 
 
-def test_missing_backend_argument_raises_type_error():
+def test_missing_backend_argument_raises_type_error() -> None:
     with pytest.raises(TypeError, match="backend"):
         backend.PlaybackProvider(object())  # ty: ignore[no-matching-overload]

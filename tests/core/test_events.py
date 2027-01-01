@@ -20,33 +20,33 @@ def core():
         yield server.core
 
 
-def test_forwards_backend_playlists_loaded_event_to_frontends(core, send):
+def test_forwards_backend_playlists_loaded_event_to_frontends(core, send) -> None:
     core.playlists_loaded().get()
 
     assert send.call_args[0][0] == "playlists_loaded"
 
 
-def test_forwards_mixer_volume_changed_event_to_frontends(core, send):
+def test_forwards_mixer_volume_changed_event_to_frontends(core, send) -> None:
     core.volume_changed(volume=60).get()
 
     assert send.call_args[0][0] == "volume_changed"
     assert send.call_args[1]["volume"] == 60
 
 
-def test_forwards_mixer_mute_changed_event_to_frontends(core, send):
+def test_forwards_mixer_mute_changed_event_to_frontends(core, send) -> None:
     core.mute_changed(mute=True).get()
 
     assert send.call_args[0][0] == "mute_changed"
     assert send.call_args[1]["mute"] is True
 
 
-def test_tracklist_add_sends_tracklist_changed_event(core, send):
+def test_tracklist_add_sends_tracklist_changed_event(core, send) -> None:
     core.tracklist.add(uris=["dummy:a"]).get()
 
     assert send.call_args[0][0] == "tracklist_changed"
 
 
-def test_tracklist_clear_sends_tracklist_changed_event(core, send):
+def test_tracklist_clear_sends_tracklist_changed_event(core, send) -> None:
     core.tracklist.add(uris=["dummy:a"]).get()
 
     core.tracklist.clear().get()
@@ -54,7 +54,7 @@ def test_tracklist_clear_sends_tracklist_changed_event(core, send):
     assert send.call_args[0][0] == "tracklist_changed"
 
 
-def test_tracklist_move_sends_tracklist_changed_event(core, send):
+def test_tracklist_move_sends_tracklist_changed_event(core, send) -> None:
     core.tracklist.add(uris=["dummy:a", "dummy:b"]).get()
 
     core.tracklist.move(0, 1, 1).get()
@@ -62,7 +62,7 @@ def test_tracklist_move_sends_tracklist_changed_event(core, send):
     assert send.call_args[0][0] == "tracklist_changed"
 
 
-def test_tracklist_remove_sends_tracklist_changed_event(core, send):
+def test_tracklist_remove_sends_tracklist_changed_event(core, send) -> None:
     core.tracklist.add(uris=["dummy:a"]).get()
 
     core.tracklist.remove({"uri": ["dummy:a"]}).get()
@@ -70,7 +70,7 @@ def test_tracklist_remove_sends_tracklist_changed_event(core, send):
     assert send.call_args[0][0] == "tracklist_changed"
 
 
-def test_tracklist_shuffle_sends_tracklist_changed_event(core, send):
+def test_tracklist_shuffle_sends_tracklist_changed_event(core, send) -> None:
     core.tracklist.add(uris=["dummy:a", "dummy:b"]).get()
 
     core.tracklist.shuffle().get()
@@ -78,32 +78,32 @@ def test_tracklist_shuffle_sends_tracklist_changed_event(core, send):
     assert send.call_args[0][0] == "tracklist_changed"
 
 
-def test_playlists_refresh_sends_playlists_loaded_event(core, send):
+def test_playlists_refresh_sends_playlists_loaded_event(core, send) -> None:
     core.playlists.refresh().get()
 
     assert send.call_args[0][0] == "playlists_loaded"
 
 
-def test_playlists_refresh_uri_sends_playlists_loaded_event(core, send):
+def test_playlists_refresh_uri_sends_playlists_loaded_event(core, send) -> None:
     core.playlists.refresh(uri_scheme="dummy").get()
 
     assert send.call_args[0][0] == "playlists_loaded"
 
 
-def test_playlists_create_sends_playlist_changed_event(core, send):
+def test_playlists_create_sends_playlist_changed_event(core, send) -> None:
     core.playlists.create("foo").get()
 
     assert send.call_args[0][0] == "playlist_changed"
 
 
-def test_playlists_delete_sends_playlist_deleted_event(core, send):
+def test_playlists_delete_sends_playlist_deleted_event(core, send) -> None:
     playlist = core.playlists.create("foo").get()
     core.playlists.delete(playlist.uri).get()
 
     assert send.call_args[0][0] == "playlist_deleted"
 
 
-def test_playlists_save_sends_playlist_changed_event(core, send):
+def test_playlists_save_sends_playlist_changed_event(core, send) -> None:
     playlist = core.playlists.create("foo").get()
     playlist = playlist.replace(name="bar")
 

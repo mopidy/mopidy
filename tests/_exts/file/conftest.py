@@ -11,17 +11,17 @@ def media_dirs():
 
 
 @pytest.fixture
-def follow_symlinks():
+def follow_symlinks() -> bool:
     return False
 
 
 @pytest.fixture
-def read_metadata():
+def read_metadata() -> bool:
     return True
 
 
 @pytest.fixture
-def metadata_timeout():
+def metadata_timeout() -> int:
     return 1000
 
 

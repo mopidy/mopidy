@@ -12,7 +12,7 @@ from tests import path_to_data_dir
         f"{path_to_data_dir('')} | My Music",
     ],
 )
-def test_whitespace_is_stripped(entry):
+def test_whitespace_is_stripped(entry) -> None:
     media_dirs = MediaDirs(Config({"file": {"media_dirs": [entry]}}))
 
     assert list(media_dirs) == [MediaDir(path=path_to_data_dir(""), name="My Music")]
@@ -30,7 +30,7 @@ def test_whitespace_is_stripped(entry):
         ("secret.ogg", False),
     ],
 )
-def test_contains(tmp_path, path, expected):
+def test_contains(tmp_path, path, expected) -> None:
     for name in ("media/song.ogg", "media/album/song.ogg", "media-2/song.ogg"):
         (tmp_path / name).parent.mkdir(exist_ok=True)
         (tmp_path / name).touch()
@@ -41,7 +41,7 @@ def test_contains(tmp_path, path, expected):
     assert media_dirs.contains(tmp_path / path) is expected
 
 
-def test_contains_nothing_without_media_dirs(tmp_path):
+def test_contains_nothing_without_media_dirs(tmp_path) -> None:
     media_dirs = MediaDirs(Config({"file": {"media_dirs": []}}))
 
     assert media_dirs.contains(tmp_path) is False

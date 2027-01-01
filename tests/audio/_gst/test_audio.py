@@ -22,7 +22,7 @@ class BaseTest:
         paths.path_to_uri(path_to_data_dir("song2.wav")),
     ]
 
-    def setup_method(self):
+    def setup_method(self) -> None:
         config = {
             "audio": {
                 "buffer_time": None,
@@ -36,65 +36,65 @@ class BaseTest:
         self.song_uri = paths.path_to_uri(path_to_data_dir("song1.wav"))
         self.audio = GstAudio.start(config=config, mixer=None).proxy()
 
-    def teardown_method(self):
+    def teardown_method(self) -> None:
         pykka.ActorRegistry.stop_all()
 
 
 class TestAudio(BaseTest):
-    def test_start_playback_existing_file(self):
+    def test_start_playback_existing_file(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         assert self.audio.start_playback().get()
 
-    def test_start_playback_non_existing_file(self):
+    def test_start_playback_non_existing_file(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0] + "bogus")
         assert not self.audio.start_playback().get()
 
-    def test_pause_playback_while_playing(self):
+    def test_pause_playback_while_playing(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
         assert self.audio.pause_playback().get()
 
-    def test_stop_playback_while_playing(self):
+    def test_stop_playback_while_playing(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
         assert self.audio.stop_playback().get()
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_deliver_data(self):
+    def test_deliver_data(self) -> None:
         pass  # TODO: Implement test
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_end_of_data_stream(self):
+    def test_end_of_data_stream(self) -> None:
         pass  # TODO: Implement test
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_set_mute(self):
+    def test_set_mute(self) -> None:
         pass  # TODO: Implement test
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_set_state_encapsulation(self):
+    def test_set_state_encapsulation(self) -> None:
         pass  # TODO: Implement test
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_set_position(self):
+    def test_set_position(self) -> None:
         pass  # TODO: Implement test
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_invalid_output_raises_error(self):
+    def test_invalid_output_raises_error(self) -> None:
         pass  # TODO: Implement test
 
 
 class DummyAudioListener(pykka.ThreadingActor, AudioListener):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
         self.events = []
         self.waiters = {}
 
-    def on_event(self, event, **kwargs):
+    def on_event(self, event, **kwargs) -> None:
         self.events.append((event, kwargs))
         if event in self.waiters:
             self.waiters[event].set()
@@ -106,16 +106,16 @@ class DummyAudioListener(pykka.ThreadingActor, AudioListener):
     def get_events(self):
         return self.events
 
-    def clear_events(self):
+    def clear_events(self) -> None:
         self.events = []
 
 
 class TestAudioEvent(BaseTest):
-    def setup_method(self):
+    def setup_method(self) -> None:
         super().setup_method()
         self.listener = DummyAudioListener.start().proxy()
 
-    def assert_event(self, event, **kwargs):
+    def assert_event(self, event, **kwargs) -> None:
         # Bus messages reach the listener through two actors now, so the
         # event can arrive shortly after the state change completes.
         deadline = time.monotonic() + 1.0
@@ -125,7 +125,7 @@ class TestAudioEvent(BaseTest):
                 raise AssertionError(msg)
             time.sleep(0.005)
 
-    def assert_not_event(self, event, **kwargs):
+    def assert_not_event(self, event, **kwargs) -> None:
         assert (event, kwargs) not in self.listener.get_events().get()
 
     # TODO: test without uri set, with bad uri and gapless...
@@ -133,7 +133,7 @@ class TestAudioEvent(BaseTest):
     # TODO: codify expected state after EOS
     # TODO: consider returning a future or a threading event?
 
-    def test_state_change_stopped_to_playing_event(self):
+    def test_state_change_stopped_to_playing_event(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
@@ -146,7 +146,7 @@ class TestAudioEvent(BaseTest):
             target_state=None,
         )
 
-    def test_state_change_stopped_to_paused_event(self):
+    def test_state_change_stopped_to_paused_event(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.pause_playback()
@@ -159,7 +159,7 @@ class TestAudioEvent(BaseTest):
             target_state=None,
         )
 
-    def test_state_change_paused_to_playing_event(self):
+    def test_state_change_paused_to_playing_event(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.pause_playback()
@@ -176,7 +176,7 @@ class TestAudioEvent(BaseTest):
             target_state=None,
         )
 
-    def test_state_change_paused_to_stopped_event(self):
+    def test_state_change_paused_to_stopped_event(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.pause_playback()
@@ -193,7 +193,7 @@ class TestAudioEvent(BaseTest):
             target_state=None,
         )
 
-    def test_state_change_playing_to_paused_event(self):
+    def test_state_change_playing_to_paused_event(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
@@ -210,7 +210,7 @@ class TestAudioEvent(BaseTest):
             target_state=None,
         )
 
-    def test_state_change_playing_to_stopped_event(self):
+    def test_state_change_playing_to_stopped_event(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
@@ -227,7 +227,7 @@ class TestAudioEvent(BaseTest):
             target_state=None,
         )
 
-    def test_stream_changed_event_on_playing(self):
+    def test_stream_changed_event_on_playing(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.listener.clear_events()
@@ -238,7 +238,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("stream_changed", uri=self.uris[0])
 
-    def test_stream_changed_event_on_multiple_changes(self):
+    def test_stream_changed_event_on_multiple_changes(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.listener.clear_events()
@@ -254,7 +254,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("stream_changed", uri=self.uris[1])
 
-    def test_stream_changed_event_on_playing_to_paused(self):
+    def test_stream_changed_event_on_playing_to_paused(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.listener.clear_events()
@@ -269,7 +269,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_not_event("stream_changed", uri=self.uris[0])
 
-    def test_stream_changed_event_on_paused_to_stopped(self):
+    def test_stream_changed_event_on_paused_to_stopped(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.pause_playback()
@@ -281,7 +281,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("stream_changed", uri=None)
 
-    def test_position_changed_on_pause(self):
+    def test_position_changed_on_pause(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.pause_playback()
@@ -290,7 +290,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("position_changed", position=0)
 
-    def test_stream_changed_event_on_paused_to_playing(self):
+    def test_stream_changed_event_on_paused_to_playing(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.listener.clear_events()
@@ -305,7 +305,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_not_event("stream_changed", uri=self.uris[0])
 
-    def test_position_changed_on_play(self):
+    def test_position_changed_on_play(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
@@ -314,7 +314,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("position_changed", position=0)
 
-    def test_position_changed_on_seek_while_stopped(self):
+    def test_position_changed_on_seek_while_stopped(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.set_position(2000)
@@ -322,7 +322,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_not_event("position_changed", position=0)
 
-    def test_position_changed_on_seek_after_play(self):
+    def test_position_changed_on_seek_after_play(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
@@ -334,7 +334,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("position_changed", position=2000)
 
-    def test_position_changed_on_seek_after_pause(self):
+    def test_position_changed_on_seek_after_pause(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.pause_playback()
@@ -346,7 +346,7 @@ class TestAudioEvent(BaseTest):
         self.audio.testing_gst__wait_for_state_change().get()
         self.assert_event("position_changed", position=2000)
 
-    def test_tags_changed_on_playback(self):
+    def test_tags_changed_on_playback(self) -> None:
         self.audio.prepare_change()
         self.audio.set_uri(self.uris[0])
         self.audio.start_playback()
@@ -359,7 +359,7 @@ class TestAudioEvent(BaseTest):
     # event that we can wait for with a timeout while the track playback
     # completes.
 
-    def test_stream_changed_event_on_paused(self):
+    def test_stream_changed_event_on_paused(self) -> None:
         event = self.listener.wait("stream_changed").get()
 
         self.audio.prepare_change()
@@ -372,7 +372,7 @@ class TestAudioEvent(BaseTest):
 
         self.assert_event("stream_changed", uri=self.uris[0])
 
-    def test_reached_end_of_stream_event(self):
+    def test_reached_end_of_stream_event(self) -> None:
         event = self.listener.wait("reached_end_of_stream").get()
 
         self.audio.prepare_change()
@@ -385,11 +385,11 @@ class TestAudioEvent(BaseTest):
 
         assert not self.audio.get_current_tags().get()
 
-    def test_gapless(self):
+    def test_gapless(self) -> None:
         uris = self.uris[1:]
         event = self.listener.wait("reached_end_of_stream").get()
 
-        def callback():
+        def callback() -> None:
             if uris:
                 self.audio.set_uri(uris.pop()).get()
 
@@ -418,7 +418,7 @@ class TestAudioEvent(BaseTest):
 
         # TODO: test tag states within gaples
 
-    def test_source_setup(self):
+    def test_source_setup(self) -> None:
         mock_callback = mock.Mock()
 
         self.audio.prepare_change()
@@ -431,10 +431,10 @@ class TestAudioEvent(BaseTest):
         mock_callback.assert_called_once()
 
     # TODO: this does not belong in this testcase
-    def test_current_tags_are_blank_to_begin_with(self):
+    def test_current_tags_are_blank_to_begin_with(self) -> None:
         assert not self.audio.get_current_tags().get()
 
-    def test_current_tags_blank_after_end_of_stream(self):
+    def test_current_tags_blank_after_end_of_stream(self) -> None:
         event = self.listener.wait("reached_end_of_stream").get()
 
         self.audio.prepare_change()
@@ -448,11 +448,11 @@ class TestAudioEvent(BaseTest):
 
         assert not self.audio.get_current_tags().get()
 
-    def test_current_tags_stored(self):
+    def test_current_tags_stored(self) -> None:
         event = self.listener.wait("reached_end_of_stream").get()
         tags = []
 
-        def callback():
+        def callback() -> None:
             tags.append(self.audio.get_current_tags().get())
 
         self.audio.set_about_to_finish_callback(callback).get()
@@ -491,11 +491,11 @@ def source():
     return source
 
 
-def test_state_starts_as_stopped(gst_audio):
+def test_state_starts_as_stopped(gst_audio) -> None:
     assert gst_audio.state == PlaybackState.STOPPED
 
 
-def test_state_does_not_change_when_in_gst_ready_state(gst_audio):
+def test_state_does_not_change_when_in_gst_ready_state(gst_audio) -> None:
     gst_audio._on_gst_state_changed(
         GstState.NULL,
         GstState.READY,
@@ -505,7 +505,7 @@ def test_state_does_not_change_when_in_gst_ready_state(gst_audio):
     assert gst_audio.state == PlaybackState.STOPPED
 
 
-def test_state_changes_from_stopped_to_playing_on_play(gst_audio):
+def test_state_changes_from_stopped_to_playing_on_play(gst_audio) -> None:
     gst_audio._on_gst_state_changed(
         GstState.NULL,
         GstState.READY,
@@ -525,7 +525,7 @@ def test_state_changes_from_stopped_to_playing_on_play(gst_audio):
     assert gst_audio.state == PlaybackState.PLAYING
 
 
-def test_state_changes_from_playing_to_paused_on_pause(gst_audio):
+def test_state_changes_from_playing_to_paused_on_pause(gst_audio) -> None:
     gst_audio.state = PlaybackState.PLAYING
 
     gst_audio._on_gst_state_changed(
@@ -537,7 +537,7 @@ def test_state_changes_from_playing_to_paused_on_pause(gst_audio):
     assert gst_audio.state == PlaybackState.PAUSED
 
 
-def test_state_changes_from_playing_to_stopped_on_stop(gst_audio):
+def test_state_changes_from_playing_to_stopped_on_stop(gst_audio) -> None:
     gst_audio.state = PlaybackState.PLAYING
 
     gst_audio._on_gst_state_changed(
@@ -557,7 +557,7 @@ def test_state_changes_from_playing_to_stopped_on_stop(gst_audio):
     assert gst_audio.state == PlaybackState.STOPPED
 
 
-def test_buffering_pause_when_buffer_empty(gst_audio, pipeline):
+def test_buffering_pause_when_buffer_empty(gst_audio, pipeline) -> None:
     gst_audio.start_playback()
     pipeline.set_state.assert_called_with(GstState.PLAYING)
     pipeline.set_state.reset_mock()
@@ -567,7 +567,7 @@ def test_buffering_pause_when_buffer_empty(gst_audio, pipeline):
     assert gst_audio._buffering
 
 
-def test_buffering_stay_paused_when_buffering_finished(gst_audio, pipeline):
+def test_buffering_stay_paused_when_buffering_finished(gst_audio, pipeline) -> None:
     gst_audio.pause_playback()
     pipeline.set_state.assert_called_with(GstState.PAUSED)
     pipeline.set_state.reset_mock()
@@ -577,7 +577,7 @@ def test_buffering_stay_paused_when_buffering_finished(gst_audio, pipeline):
     assert not gst_audio._buffering
 
 
-def test_buffering_change_to_paused_while_buffering(gst_audio, pipeline):
+def test_buffering_change_to_paused_while_buffering(gst_audio, pipeline) -> None:
     gst_audio.start_playback()
     pipeline.set_state.assert_called_with(GstState.PLAYING)
     pipeline.set_state.reset_mock()
@@ -592,7 +592,7 @@ def test_buffering_change_to_paused_while_buffering(gst_audio, pipeline):
     assert not gst_audio._buffering
 
 
-def test_buffering_change_to_stopped_while_buffering(gst_audio, pipeline):
+def test_buffering_change_to_stopped_while_buffering(gst_audio, pipeline) -> None:
     gst_audio.start_playback()
     pipeline.set_state.assert_called_with(GstState.PLAYING)
     pipeline.set_state.reset_mock()
@@ -606,7 +606,7 @@ def test_buffering_change_to_stopped_while_buffering(gst_audio, pipeline):
     assert not gst_audio._buffering
 
 
-def test_source_setup_not_live_mode(gst_audio, source):
+def test_source_setup_not_live_mode(gst_audio, source) -> None:
     gst_audio._live_stream = False
 
     gst_audio._on_gst_source_setup("dummy", source)
@@ -614,7 +614,7 @@ def test_source_setup_not_live_mode(gst_audio, source):
     source.set_live.assert_not_called()
 
 
-def test_source_setup_live_mode(gst_audio, source):
+def test_source_setup_live_mode(gst_audio, source) -> None:
     gst_audio._live_stream = True
 
     gst_audio._on_gst_source_setup("dummy", source)
@@ -622,7 +622,7 @@ def test_source_setup_live_mode(gst_audio, source):
     source.set_live.assert_called_with(True)
 
 
-def test_source_setup_callback(gst_audio, source):
+def test_source_setup_callback(gst_audio, source) -> None:
     mock_callback = mock.MagicMock()
     gst_audio.set_source_setup_callback(mock_callback)
 

@@ -25,11 +25,11 @@ from mopidy import httpclient
         ),
     ],
 )
-def test_format_proxy(config, expected):
+def test_format_proxy(config, expected) -> None:
     assert httpclient.format_proxy(config) == expected
 
 
-def test_format_proxy_without_auth():
+def test_format_proxy_without_auth() -> None:
     config = {"username": "user", "password": "pass", "hostname": "proxy.lan"}
     formatted_proxy = httpclient.format_proxy(config, auth=False)
     assert formatted_proxy == "http://proxy.lan:80"
@@ -43,5 +43,5 @@ def test_format_proxy_without_auth():
         ("Foo/1.2.3", r"^Foo/1.2.3 Mopidy/[^ ]+ CPython|/[^ ]+$"),
     ],
 )
-def test_format_user_agent(name, expected):
+def test_format_user_agent(name, expected) -> None:
     assert re.match(expected, httpclient.format_user_agent(name))

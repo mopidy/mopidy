@@ -136,7 +136,9 @@ def core(backend1, backend2, backend3):
     )
 
 
-def test_as_list_combines_result_from_backends(core, plr1a, plr1b, plr2a, plr2b):
+def test_as_list_combines_result_from_backends(
+    core, plr1a, plr1b, plr2a, plr2b
+) -> None:
     result = core.playlists.as_list()
 
     assert plr1a in result
@@ -145,7 +147,7 @@ def test_as_list_combines_result_from_backends(core, plr1a, plr1b, plr2a, plr2b)
     assert plr2b in result
 
 
-def test_as_list_ignores_backends_that_dont_support_it(core, sp2, plr1a, plr1b):
+def test_as_list_ignores_backends_that_dont_support_it(core, sp2, plr1a, plr1b) -> None:
     sp2.as_list.return_value.get.side_effect = NotImplementedError
 
     result = core.playlists.as_list()
@@ -155,7 +157,7 @@ def test_as_list_ignores_backends_that_dont_support_it(core, sp2, plr1a, plr1b):
     assert plr1b in result
 
 
-def test_get_items_selects_the_matching_backend(core, sp1, sp2):
+def test_get_items_selects_the_matching_backend(core, sp1, sp2) -> None:
     ref = Ref.track(uri="uri", name="Foo")
     sp2.get_items.return_value.get.return_value = [ref]
 
@@ -166,7 +168,7 @@ def test_get_items_selects_the_matching_backend(core, sp1, sp2):
     sp2.get_items.assert_called_once_with("dummy2:pl:a")
 
 
-def test_get_items_with_unknown_uri_scheme_does_nothing(core, sp1, sp2):
+def test_get_items_with_unknown_uri_scheme_does_nothing(core, sp1, sp2) -> None:
     result = core.playlists.get_items("unknown:a")
 
     assert result is None
@@ -174,7 +176,7 @@ def test_get_items_with_unknown_uri_scheme_does_nothing(core, sp1, sp2):
     assert not sp2.delete.called
 
 
-def test_create_without_uri_scheme_uses_first_backend(core, sp1, sp2):
+def test_create_without_uri_scheme_uses_first_backend(core, sp1, sp2) -> None:
     playlist = PlaylistFactory.build()
     sp1.create.return_value.get.return_value = playlist
 
@@ -185,7 +187,7 @@ def test_create_without_uri_scheme_uses_first_backend(core, sp1, sp2):
     assert not sp2.create.called
 
 
-def test_create_without_uri_scheme_ignores_none_result(core, sp1, sp2):
+def test_create_without_uri_scheme_ignores_none_result(core, sp1, sp2) -> None:
     playlist = PlaylistFactory.build()
     sp1.create.return_value.get.return_value = None
     sp2.create.return_value.get.return_value = playlist
@@ -197,7 +199,7 @@ def test_create_without_uri_scheme_ignores_none_result(core, sp1, sp2):
     sp2.create.assert_called_once_with("foo")
 
 
-def test_create_without_uri_scheme_ignores_exception(core, sp1, sp2):
+def test_create_without_uri_scheme_ignores_exception(core, sp1, sp2) -> None:
     playlist = PlaylistFactory.build()
     sp1.create.return_value.get.side_effect = Exception
     sp2.create.return_value.get.return_value = playlist
@@ -209,7 +211,7 @@ def test_create_without_uri_scheme_ignores_exception(core, sp1, sp2):
     sp2.create.assert_called_once_with("foo")
 
 
-def test_create_with_uri_scheme_selects_the_matching_backend(core, sp1, sp2):
+def test_create_with_uri_scheme_selects_the_matching_backend(core, sp1, sp2) -> None:
     playlist = PlaylistFactory.build()
     sp2.create.return_value.get.return_value = playlist
 
@@ -220,7 +222,7 @@ def test_create_with_uri_scheme_selects_the_matching_backend(core, sp1, sp2):
     sp2.create.assert_called_once_with("foo")
 
 
-def test_create_with_unsupported_uri_scheme_uses_first_backend(core, sp1, sp2):
+def test_create_with_unsupported_uri_scheme_uses_first_backend(core, sp1, sp2) -> None:
     playlist = PlaylistFactory.build()
     sp1.create.return_value.get.return_value = playlist
 
@@ -231,7 +233,7 @@ def test_create_with_unsupported_uri_scheme_uses_first_backend(core, sp1, sp2):
     assert not sp2.create.called
 
 
-def test_delete_selects_the_dummy1_backend(core, sp1, sp2):
+def test_delete_selects_the_dummy1_backend(core, sp1, sp2) -> None:
     success = core.playlists.delete("dummy1:a")
 
     assert success
@@ -239,7 +241,7 @@ def test_delete_selects_the_dummy1_backend(core, sp1, sp2):
     assert not sp2.delete.called
 
 
-def test_delete_selects_the_dummy2_backend(core, sp1, sp2):
+def test_delete_selects_the_dummy2_backend(core, sp1, sp2) -> None:
     success = core.playlists.delete("dummy2:a")
 
     assert success
@@ -247,7 +249,7 @@ def test_delete_selects_the_dummy2_backend(core, sp1, sp2):
     sp2.delete.assert_called_once_with("dummy2:a")
 
 
-def test_delete_with_unknown_uri_scheme_does_nothing(core, sp1, sp2):
+def test_delete_with_unknown_uri_scheme_does_nothing(core, sp1, sp2) -> None:
     success = core.playlists.delete("unknown:a")
 
     assert not success
@@ -255,7 +257,7 @@ def test_delete_with_unknown_uri_scheme_does_nothing(core, sp1, sp2):
     assert not sp2.delete.called
 
 
-def test_delete_ignores_backend_without_playlist_support(core, sp1, sp2):
+def test_delete_ignores_backend_without_playlist_support(core, sp1, sp2) -> None:
     success = core.playlists.delete("dummy3:a")
 
     assert not success
@@ -263,21 +265,21 @@ def test_delete_ignores_backend_without_playlist_support(core, sp1, sp2):
     assert not sp2.delete.called
 
 
-def test_lookup_selects_the_dummy1_backend(core, sp1, sp2):
+def test_lookup_selects_the_dummy1_backend(core, sp1, sp2) -> None:
     core.playlists.lookup("dummy1:a")
 
     sp1.lookup.assert_called_once_with("dummy1:a")
     assert not sp2.lookup.called
 
 
-def test_lookup_selects_the_dummy2_backend(core, sp1, sp2):
+def test_lookup_selects_the_dummy2_backend(core, sp1, sp2) -> None:
     core.playlists.lookup("dummy2:a")
 
     assert not sp1.lookup.called
     sp2.lookup.assert_called_once_with("dummy2:a")
 
 
-def test_lookup_track_in_backend_without_playlists_fails(core, sp1, sp2):
+def test_lookup_track_in_backend_without_playlists_fails(core, sp1, sp2) -> None:
     result = core.playlists.lookup("dummy3:a")
 
     assert result is None
@@ -285,35 +287,35 @@ def test_lookup_track_in_backend_without_playlists_fails(core, sp1, sp2):
     assert not sp2.lookup.called
 
 
-def test_refresh_without_uri_scheme_refreshes_all_backends(core, sp1, sp2):
+def test_refresh_without_uri_scheme_refreshes_all_backends(core, sp1, sp2) -> None:
     core.playlists.refresh()
 
     sp1.refresh.assert_called_once_with()
     sp2.refresh.assert_called_once_with()
 
 
-def test_refresh_with_uri_scheme_refreshes_matching_backend(core, sp1, sp2):
+def test_refresh_with_uri_scheme_refreshes_matching_backend(core, sp1, sp2) -> None:
     core.playlists.refresh(uri_scheme="dummy2")
 
     assert not sp1.refresh.called
     sp2.refresh.assert_called_once_with()
 
 
-def test_refresh_with_unknown_uri_scheme_refreshes_nothing(core, sp1, sp2):
+def test_refresh_with_unknown_uri_scheme_refreshes_nothing(core, sp1, sp2) -> None:
     core.playlists.refresh(uri_scheme="foobar")
 
     assert not sp1.refresh.called
     assert not sp2.refresh.called
 
 
-def test_refresh_ignores_backend_without_playlist_support(core, sp1, sp2):
+def test_refresh_ignores_backend_without_playlist_support(core, sp1, sp2) -> None:
     core.playlists.refresh(uri_scheme="dummy3")
 
     assert not sp1.refresh.called
     assert not sp2.refresh.called
 
 
-def test_save_selects_the_dummy1_backend(core, sp1, sp2):
+def test_save_selects_the_dummy1_backend(core, sp1, sp2) -> None:
     playlist = Playlist(uri="dummy1:a")
     sp1.save.return_value.get.return_value = playlist
 
@@ -324,7 +326,7 @@ def test_save_selects_the_dummy1_backend(core, sp1, sp2):
     assert not sp2.save.called
 
 
-def test_save_selects_the_dummy2_backend(core, sp1, sp2):
+def test_save_selects_the_dummy2_backend(core, sp1, sp2) -> None:
     playlist = PlaylistFactory.build(uri="dummy2:a")
     sp2.save.return_value.get.return_value = playlist
 
@@ -335,7 +337,7 @@ def test_save_selects_the_dummy2_backend(core, sp1, sp2):
     sp2.save.assert_called_once_with(playlist)
 
 
-def test_save_does_nothing_if_playlist_uri_is_unset(core, sp1, sp2):
+def test_save_does_nothing_if_playlist_uri_is_unset(core, sp1, sp2) -> None:
     result = core.playlists.save(PlaylistFactory.build())
 
     assert result is None
@@ -343,7 +345,7 @@ def test_save_does_nothing_if_playlist_uri_is_unset(core, sp1, sp2):
     assert not sp2.save.called
 
 
-def test_save_does_nothing_if_playlist_uri_has_unknown_scheme(core, sp1, sp2):
+def test_save_does_nothing_if_playlist_uri_has_unknown_scheme(core, sp1, sp2) -> None:
     result = core.playlists.save(PlaylistFactory.build(uri="foobar:a"))
 
     assert result is None
@@ -351,7 +353,7 @@ def test_save_does_nothing_if_playlist_uri_has_unknown_scheme(core, sp1, sp2):
     assert not sp2.save.called
 
 
-def test_save_ignores_backend_without_playlist_support(core, sp1, sp2):
+def test_save_ignores_backend_without_playlist_support(core, sp1, sp2) -> None:
     result = core.playlists.save(PlaylistFactory.build(uri="dummy3:a"))
 
     assert result is None
@@ -359,7 +361,7 @@ def test_save_ignores_backend_without_playlist_support(core, sp1, sp2):
     assert not sp2.save.called
 
 
-def test_get_uri_schemes(core):
+def test_get_uri_schemes(core) -> None:
     result = core.playlists.get_uri_schemes()
     assert result == ["dummy1", "dummy2"]
 
@@ -394,7 +396,7 @@ def logger(mocker):
 
 def test_as_list_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.as_list.return_value.get.side_effect = Exception
     assert mock_backend_core.playlists.as_list() == []
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
@@ -402,7 +404,7 @@ def test_as_list_bad_backends_backend_raises_exception(
 
 def test_as_list_bad_backends_backend_returns_none(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.as_list.return_value.get.return_value = None
     assert mock_backend_core.playlists.as_list() == []
     assert not logger.error.called
@@ -410,7 +412,7 @@ def test_as_list_bad_backends_backend_returns_none(
 
 def test_as_list_bad_backends_backend_returns_wrong_type(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.as_list.return_value.get.return_value = "abc"
     assert mock_backend_core.playlists.as_list() == []
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
@@ -418,7 +420,7 @@ def test_as_list_bad_backends_backend_returns_wrong_type(
 
 def test_get_items_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.get_items.return_value.get.side_effect = Exception
     assert mock_backend_core.playlists.get_items("dummy:/1") is None
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
@@ -426,7 +428,7 @@ def test_get_items_bad_backends_backend_raises_exception(
 
 def test_get_items_bad_backends_backend_returns_none(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.get_items.return_value.get.return_value = None
     assert mock_backend_core.playlists.get_items("dummy:/1") is None
     assert not logger.error.called
@@ -434,7 +436,7 @@ def test_get_items_bad_backends_backend_returns_none(
 
 def test_get_items_bad_backends_backend_returns_wrong_type(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.get_items.return_value.get.return_value = "abc"
     assert mock_backend_core.playlists.get_items("dummy:/1") is None
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
@@ -442,13 +444,15 @@ def test_get_items_bad_backends_backend_returns_wrong_type(
 
 def test_create_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.create.return_value.get.side_effect = Exception
     assert mock_backend_core.playlists.create("foobar") is None
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
 
 
-def test_create_bad_backends_backend_returns_none(mock_backend_core, playlists, logger):
+def test_create_bad_backends_backend_returns_none(
+    mock_backend_core, playlists, logger
+) -> None:
     playlists.create.return_value.get.return_value = None
     assert mock_backend_core.playlists.create("foobar") is None
     assert not logger.error.called
@@ -456,7 +460,7 @@ def test_create_bad_backends_backend_returns_none(mock_backend_core, playlists, 
 
 def test_create_bad_backends_backend_returns_wrong_type(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.create.return_value.get.return_value = "abc"
     assert mock_backend_core.playlists.create("foobar") is None
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
@@ -464,7 +468,7 @@ def test_create_bad_backends_backend_returns_wrong_type(
 
 def test_delete_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.delete.return_value.get.side_effect = Exception
     assert not mock_backend_core.playlists.delete("dummy:/1")
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
@@ -472,13 +476,15 @@ def test_delete_bad_backends_backend_raises_exception(
 
 def test_lookup_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.lookup.return_value.get.side_effect = Exception
     assert mock_backend_core.playlists.lookup("dummy:/1") is None
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
 
 
-def test_lookup_bad_backends_backend_returns_none(mock_backend_core, playlists, logger):
+def test_lookup_bad_backends_backend_returns_none(
+    mock_backend_core, playlists, logger
+) -> None:
     playlists.lookup.return_value.get.return_value = None
     assert mock_backend_core.playlists.lookup("dummy:/1") is None
     assert not logger.error.called
@@ -486,7 +492,7 @@ def test_lookup_bad_backends_backend_returns_none(mock_backend_core, playlists, 
 
 def test_lookup_bad_backends_backend_returns_wrong_type(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlists.lookup.return_value.get.return_value = "abc"
     assert mock_backend_core.playlists.lookup("dummy:/1") is None
     logger.error.assert_called_with(mock.ANY, "DummyBackend", mock.ANY)
@@ -494,7 +500,7 @@ def test_lookup_bad_backends_backend_returns_wrong_type(
 
 def test_refresh_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger, mocker
-):
+) -> None:
     send_mock = mocker.patch.object(CoreListener, "send")
     playlists.refresh.return_value.get.side_effect = Exception
     mock_backend_core.playlists.refresh()
@@ -504,7 +510,7 @@ def test_refresh_bad_backends_backend_raises_exception(
 
 def test_refresh_bad_backends_backend_raises_exception_called_with_uri(
     mock_backend_core, playlists, logger, mocker
-):
+) -> None:
     send_mock = mocker.patch.object(CoreListener, "send")
     playlists.refresh.return_value.get.side_effect = Exception
     mock_backend_core.playlists.refresh("dummy")
@@ -514,14 +520,16 @@ def test_refresh_bad_backends_backend_raises_exception_called_with_uri(
 
 def test_save_bad_backends_backend_raises_exception(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlist = Playlist(uri="dummy:/1")
     playlists.save.return_value.get.side_effect = Exception
     assert mock_backend_core.playlists.save(playlist) is None
     logger.exception.assert_called_with(mock.ANY, "DummyBackend")
 
 
-def test_save_bad_backends_backend_returns_none(mock_backend_core, playlists, logger):
+def test_save_bad_backends_backend_returns_none(
+    mock_backend_core, playlists, logger
+) -> None:
     playlist = Playlist(uri="dummy:/1")
     playlists.save.return_value.get.return_value = None
     assert mock_backend_core.playlists.save(playlist) is None
@@ -530,7 +538,7 @@ def test_save_bad_backends_backend_returns_none(mock_backend_core, playlists, lo
 
 def test_save_bad_backends_backend_returns_wrong_type(
     mock_backend_core, playlists, logger
-):
+) -> None:
     playlist = Playlist(uri="dummy:/1")
     playlists.save.return_value.get.return_value = "abc"
     assert mock_backend_core.playlists.save(playlist) is None

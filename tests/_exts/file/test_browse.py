@@ -26,7 +26,7 @@ from tests import path_to_data_dir
         ),
     ],
 )
-def test_file_browse(provider, uri, expected_error, caplog):
+def test_file_browse(provider, uri, expected_error, caplog) -> None:
     result = provider.browse(uri)
 
     assert isinstance(result, list)
@@ -47,7 +47,7 @@ def test_file_browse(provider, uri, expected_error, caplog):
         (["|" + str(path_to_data_dir(""))], False),
     ],
 )
-def test_file_root_directory(provider, expected):
+def test_file_root_directory(provider, expected) -> None:
     ref = provider.root_directory
     if expected is None:
         assert not ref
@@ -76,7 +76,7 @@ class TestSymlinks:
     )
     def test_browse_hides_symlinks_to_outside_media_dirs(
         self, provider, tmp_path, expected
-    ):
+    ) -> None:
         result = provider.browse(paths.path_to_uri(tmp_path / "media"))
 
         assert [ref.name for ref in result] == expected

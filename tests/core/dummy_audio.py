@@ -22,7 +22,7 @@ def create_proxy(config=None, mixer=None):
 
 # TODO: reset position on track change?
 class DummyAudio(Audio, pykka.ThreadingActor):
-    def __init__(self, config=None, mixer=None):
+    def __init__(self, config=None, mixer=None) -> None:
         super().__init__()
         self.state = PlaybackState.STOPPED
         self._position = DurationMs(0)
@@ -35,7 +35,7 @@ class DummyAudio(Audio, pykka.ThreadingActor):
         self._bad_uris = set()
 
     @override
-    def set_uri(self, uri, live_stream=False, download=False):
+    def set_uri(self, uri, live_stream=False, download=False) -> None:
         assert self._uri is None, "prepare change not called before set"
         self._position = DurationMs(0)
         self._uri = uri
@@ -44,11 +44,11 @@ class DummyAudio(Audio, pykka.ThreadingActor):
         self._tags = {}
 
     @override
-    def set_source_setup_callback(self, callback):
+    def set_source_setup_callback(self, callback) -> None:
         self._source_setup_callback = callback
 
     @override
-    def set_about_to_finish_callback(self, callback):
+    def set_about_to_finish_callback(self, callback) -> None:
         self._about_to_finish_callback = callback
 
     @override
@@ -56,7 +56,7 @@ class DummyAudio(Audio, pykka.ThreadingActor):
         return self._position
 
     @override
-    def set_position(self, position):
+    def set_position(self, position) -> bool:
         self._position = position
         AudioListener.send("position_changed", position=position)
         return True
@@ -70,7 +70,7 @@ class DummyAudio(Audio, pykka.ThreadingActor):
         return self._change_state(PlaybackState.PAUSED)
 
     @override
-    def prepare_change(self):
+    def prepare_change(self) -> bool:
         self._uri = None
         self._source_setup_callback = None
         return True
@@ -115,16 +115,16 @@ class DummyAudio(Audio, pykka.ThreadingActor):
     def get_uri(self):
         return self._uri
 
-    def trigger_fake_playback_failure(self, uri):
+    def trigger_fake_playback_failure(self, uri) -> None:
         self._bad_uris.add(uri)
 
-    def trigger_fake_tags_changed(self, tags):
+    def trigger_fake_tags_changed(self, tags) -> None:
         self._tags.update(tags)
         AudioListener.send("tags_changed", tags=self._tags.keys())
 
     def get_source_setup_callback(self):
         # This needs to be called from outside the actor or we lock up.
-        def wrapper():
+        def wrapper() -> None:
             if self._source_setup_callback:
                 self._source_setup_callback(cast("Gst.Element", None))
 
@@ -132,7 +132,7 @@ class DummyAudio(Audio, pykka.ThreadingActor):
 
     def get_about_to_finish_callback(self):
         # This needs to be called from outside the actor or we lock up.
-        def wrapper():
+        def wrapper() -> None:
             if self._about_to_finish_callback:
                 self.prepare_change()
                 self._about_to_finish_callback()

@@ -8,14 +8,14 @@ from mopidy._exts.http.server import HttpServer
 from mopidy._lib.version import get_version
 
 
-def test_root_should_redirect_to_mopidy_app(http_server):
+def test_root_should_redirect_to_mopidy_app(http_server) -> None:
     response = http_server.fetch("/", method="GET", follow_redirects=False)
 
     assert response.code == 302
     assert response.headers["Location"] == "/mopidy/"
 
 
-def test_mopidy_app_should_return_index(http_server):
+def test_mopidy_app_should_return_index(http_server) -> None:
     response = http_server.fetch("/mopidy/", method="GET")
     body = response.body.decode()
 
@@ -26,14 +26,14 @@ def test_mopidy_app_should_return_index(http_server):
     assert response.headers["Cache-Control"] == "no-cache"
 
 
-def test_mopidy_app_without_slash_should_redirect(http_server):
+def test_mopidy_app_without_slash_should_redirect(http_server) -> None:
     response = http_server.fetch("/mopidy", method="GET", follow_redirects=False)
 
     assert response.code == 301
     assert response.headers["Location"] == "/mopidy/"
 
 
-def test_mopidy_app_should_return_static_files(http_server):
+def test_mopidy_app_should_return_static_files(http_server) -> None:
     response = http_server.fetch("/mopidy/mopidy.css", method="GET")
 
     assert "html {" in response.body.decode()
@@ -41,19 +41,19 @@ def test_mopidy_app_should_return_static_files(http_server):
     assert response.headers["Cache-Control"] == "no-cache"
 
 
-def test_ws_should_return_ws(http_server):
+def test_ws_should_return_ws(http_server) -> None:
     response = http_server.fetch("/mopidy/ws", method="GET")
 
     assert response.body.decode() == 'Can "Upgrade" only to "WebSocket".'
 
 
-def test_ws_should_return_ws_old(http_server):
+def test_ws_should_return_ws_old(http_server) -> None:
     response = http_server.fetch("/mopidy/ws/", method="GET")
 
     assert response.body.decode() == 'Can "Upgrade" only to "WebSocket".'
 
 
-def test_rpc_should_return_rpc_error(http_server):
+def test_rpc_should_return_rpc_error(http_server) -> None:
     cmd = tornado.escape.json_encode({"action": "get_version"})
 
     response = http_server.fetch(
@@ -74,7 +74,7 @@ def test_rpc_should_return_rpc_error(http_server):
     }
 
 
-def test_rpc_should_return_parse_error(http_server):
+def test_rpc_should_return_parse_error(http_server) -> None:
     cmd = "{[[[]}"
 
     response = http_server.fetch(
@@ -95,7 +95,7 @@ def test_rpc_should_return_parse_error(http_server):
     }
 
 
-def test_rpc_should_return_mopidy_version(http_server):
+def test_rpc_should_return_mopidy_version(http_server) -> None:
     cmd = tornado.escape.json_encode(
         {
             "method": "core.get_version",
@@ -131,7 +131,7 @@ def get_cmd():
 
 
 @pytest.mark.parametrize("http_config", [{"csrf_protection": False}])
-def test_rpc_no_csrf_should_ignore_incorrect_content_type(http_server):
+def test_rpc_no_csrf_should_ignore_incorrect_content_type(http_server) -> None:
     response = http_server.fetch(
         "/mopidy/rpc",
         method="POST",
@@ -143,7 +143,7 @@ def test_rpc_no_csrf_should_ignore_incorrect_content_type(http_server):
 
 
 @pytest.mark.parametrize("http_config", [{"csrf_protection": False}])
-def test_rpc_no_csrf_should_ignore_missing_content_type(http_server):
+def test_rpc_no_csrf_should_ignore_missing_content_type(http_server) -> None:
     response = http_server.fetch(
         "/mopidy/rpc",
         method="POST",
@@ -155,7 +155,7 @@ def test_rpc_no_csrf_should_ignore_missing_content_type(http_server):
 
 
 @pytest.mark.parametrize("http_config", [{"csrf_protection": False}])
-def test_rpc_no_csrf_different_origin_returns_allowed(http_server):
+def test_rpc_no_csrf_different_origin_returns_allowed(http_server) -> None:
     response = http_server.fetch(
         "/mopidy/rpc",
         method="OPTIONS",
@@ -166,7 +166,7 @@ def test_rpc_no_csrf_different_origin_returns_allowed(http_server):
 
 
 @pytest.mark.parametrize("http_config", [{"csrf_protection": False}])
-def test_rpc_no_csrf_should_not_return_cors_headers(http_server):
+def test_rpc_no_csrf_should_not_return_cors_headers(http_server) -> None:
     response = http_server.fetch(
         "/mopidy/rpc",
         method="OPTIONS",
@@ -178,7 +178,7 @@ def test_rpc_no_csrf_should_not_return_cors_headers(http_server):
     assert "Access-Control-Max-Age" not in response.headers
 
 
-def test_static_files_without_slash_should_redirect(http_server):
+def test_static_files_without_slash_should_redirect(http_server) -> None:
     response = http_server.fetch(
         "/teststatic",
         method="GET",
@@ -189,7 +189,7 @@ def test_static_files_without_slash_should_redirect(http_server):
     assert response.headers["Location"] == "/teststatic/"
 
 
-def test_static_files_can_serve_static_files(http_server):
+def test_static_files_can_serve_static_files(http_server) -> None:
     response = http_server.fetch("/teststatic/file.txt", method="GET")
 
     assert response.code == 200
@@ -197,14 +197,14 @@ def test_static_files_can_serve_static_files(http_server):
     assert response.headers["Cache-Control"] == "no-cache"
 
 
-def test_wsgi_without_slash_should_redirect(http_server):
+def test_wsgi_without_slash_should_redirect(http_server) -> None:
     response = http_server.fetch("/wsgi", method="GET", follow_redirects=False)
 
     assert response.code == 301
     assert response.headers["Location"] == "/wsgi/"
 
 
-def test_wsgi_can_wrap_wsgi_apps(http_server):
+def test_wsgi_can_wrap_wsgi_apps(http_server) -> None:
     response = http_server.fetch("/wsgi/", method="GET")
 
     assert response.code == 200
@@ -212,7 +212,7 @@ def test_wsgi_can_wrap_wsgi_apps(http_server):
 
 
 @pytest.mark.parametrize("http_config", [{"default_app": "testapp"}])
-def test_default_app_should_redirect_to_default_app(http_server):
+def test_default_app_should_redirect_to_default_app(http_server) -> None:
     response = http_server.fetch("/", method="GET", follow_redirects=False)
 
     assert response.code == 302
@@ -229,7 +229,7 @@ def test_default_app_should_redirect_to_default_app(http_server):
 
 
 @pytest.mark.parametrize("http_config", [{"default_app": "teststatic"}])
-def test_static_default_app_should_redirect_to_default_app(http_server):
+def test_static_default_app_should_redirect_to_default_app(http_server) -> None:
     response = http_server.fetch(
         "/",
         method="GET",
@@ -241,7 +241,7 @@ def test_static_default_app_should_redirect_to_default_app(http_server):
 
 
 @pytest.mark.parametrize("http_config", [{"default_app": "invalid_webclient"}])
-def test_invalid_default_app_should_redirect_to_clients_list(http_server):
+def test_invalid_default_app_should_redirect_to_clients_list(http_server) -> None:
     response = http_server.fetch(
         "/",
         method="GET",
@@ -262,21 +262,21 @@ def test_invalid_default_app_should_redirect_to_clients_list(http_server):
     assert response.headers["Cache-Control"] == "no-cache"
 
 
-def test_secure_cookie_main_access_without_login(http_server):
+def test_secure_cookie_main_access_without_login(http_server) -> None:
     response = http_server.fetch("/cookie_secret", method="GET")
 
     assert response.code == 200
     assert "Unknown user..." in response.body.decode()
 
 
-def test_secure_cookie_accessing_login_form_get(http_server):
+def test_secure_cookie_accessing_login_form_get(http_server) -> None:
     response = http_server.fetch("/cookie_secret/login", method="GET")
 
     assert response.code == 200
     assert "This is a login form" in response.body.decode()
 
 
-def test_secure_cookie_login(http_server):
+def test_secure_cookie_login(http_server) -> None:
     post_data = {"name": "theuser"}
     body = urllib.parse.urlencode(post_data)
 
@@ -290,7 +290,7 @@ def test_secure_cookie_login(http_server):
     assert "Logged in" in response.body.decode()
 
 
-def test_get_secure_cookie(tmp_path):
+def test_get_secure_cookie(tmp_path) -> None:
     config = {
         "http": {
             "hostname": "127.0.0.1",

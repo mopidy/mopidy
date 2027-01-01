@@ -6,7 +6,7 @@ from mopidy._exts.http import handlers
 from mopidy._lib.version import get_version
 
 
-def test_static_default_filename(http_server):
+def test_static_default_filename(http_server) -> None:
     response = http_server.fetch("/teststatic/", method="GET")
 
     assert response.code == 200
@@ -23,8 +23,8 @@ def ws_connect(server, **kwargs):
     return tornado.websocket.websocket_connect(request)
 
 
-def test_ws_invalid_json_rpc_request_doesnt_crash_handler(http_server):
-    async def run():
+def test_ws_invalid_json_rpc_request_doesnt_crash_handler(http_server) -> None:
+    async def run() -> None:
         # An uncaught error would result in no message, so this is just a
         # simplistic test to verify this.
         conn = await ws_connect(http_server)
@@ -35,8 +35,8 @@ def test_ws_invalid_json_rpc_request_doesnt_crash_handler(http_server):
     http_server.run_sync(run)
 
 
-def test_ws_broadcast_makes_it_to_client(http_server):
-    async def run():
+def test_ws_broadcast_makes_it_to_client(http_server) -> None:
+    async def run() -> None:
         conn = await ws_connect(http_server)
         handlers.WebSocketHandler.broadcast("message", http_server.io_loop)
         message = await conn.read_message()
@@ -45,8 +45,8 @@ def test_ws_broadcast_makes_it_to_client(http_server):
     http_server.run_sync(run)
 
 
-def test_ws_broadcast_to_client_that_just_closed_connection(http_server):
-    async def run():
+def test_ws_broadcast_to_client_that_just_closed_connection(http_server) -> None:
+    async def run() -> None:
         conn = await ws_connect(http_server)
         conn.stream.close()
         handlers.WebSocketHandler.broadcast("message", http_server.io_loop)
@@ -54,8 +54,8 @@ def test_ws_broadcast_to_client_that_just_closed_connection(http_server):
     http_server.run_sync(run)
 
 
-def test_ws_broadcast_to_client_without_ws_connection_present(http_server):
-    async def run():
+def test_ws_broadcast_to_client_without_ws_connection_present(http_server) -> None:
+    async def run() -> None:
         await ws_connect(http_server)
         # Tornado checks for ws_connection and raises WebSocketClosedError
         # if it is missing, this test case simulates winning a race were
@@ -67,8 +67,8 @@ def test_ws_broadcast_to_client_without_ws_connection_present(http_server):
     http_server.run_sync(run)
 
 
-def test_ws_good_origin(http_server):
-    async def run():
+def test_ws_good_origin(http_server) -> None:
+    async def run() -> None:
         headers = {"Origin": "http://localhost", "Host": "localhost"}
         conn = await ws_connect(http_server, headers=headers)
         assert conn
@@ -76,8 +76,8 @@ def test_ws_good_origin(http_server):
     http_server.run_sync(run)
 
 
-def test_ws_bad_origin(http_server):
-    async def run():
+def test_ws_bad_origin(http_server) -> None:
+    async def run() -> None:
         headers = {"Origin": "http://foobar", "Host": "localhost"}
         with pytest.raises(tornado.httpclient.HTTPClientError) as exc_info:
             _ = await ws_connect(http_server, headers=headers)
@@ -91,7 +91,7 @@ def headers():
     return {"Host": "localhost:6680"}
 
 
-def assert_extra_response_headers(headers):
+def assert_extra_response_headers(headers) -> None:
     assert headers["Cache-Control"] == "no-cache"
     assert headers["X-Mopidy-Version"] == get_version()
     assert headers["Accept"] == "application/json"
@@ -121,14 +121,14 @@ def get_preflight_response_headers(headers):
     "http_config",
     [{"csrf_protection": True}, {"csrf_protection": False}],
 )
-def test_rpc_head(http_server):
+def test_rpc_head(http_server) -> None:
     response = http_server.fetch("/mopidy/rpc", method="HEAD")
 
     assert response.code == 200
     assert_extra_response_headers(response.headers)
 
 
-def test_rpc_options_sets_cors_headers(http_server, headers):
+def test_rpc_options_sets_cors_headers(http_server, headers) -> None:
     headers.update({"Origin": "http://localhost:6680"})
     response = http_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
@@ -137,7 +137,7 @@ def test_rpc_options_sets_cors_headers(http_server, headers):
         assert response.headers[k] == v
 
 
-def test_rpc_options_bad_origin_forbidden(http_server, headers):
+def test_rpc_options_bad_origin_forbidden(http_server, headers) -> None:
     headers.update({"Origin": "http://foo:6680"})
     response = http_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
@@ -147,7 +147,7 @@ def test_rpc_options_bad_origin_forbidden(http_server, headers):
         assert k not in response.headers
 
 
-def test_rpc_options_no_origin_forbidden(http_server, headers):
+def test_rpc_options_no_origin_forbidden(http_server, headers) -> None:
     response = http_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
     assert response.code == 403
@@ -156,7 +156,7 @@ def test_rpc_options_no_origin_forbidden(http_server, headers):
         assert k not in response.headers
 
 
-def test_rpc_post_no_content_type_unsupported(http_server, headers):
+def test_rpc_post_no_content_type_unsupported(http_server, headers) -> None:
     response = http_server.fetch(
         "/mopidy/rpc", method="POST", body="hi", headers=headers
     )
@@ -166,7 +166,7 @@ def test_rpc_post_no_content_type_unsupported(http_server, headers):
         assert k not in response.headers
 
 
-def test_rpc_post_wrong_content_type_unsupported(http_server, headers):
+def test_rpc_post_wrong_content_type_unsupported(http_server, headers) -> None:
     headers.update({"Content-Type": "application/cats"})
     response = http_server.fetch(
         "/mopidy/rpc", method="POST", body="hi", headers=headers
@@ -178,7 +178,9 @@ def test_rpc_post_wrong_content_type_unsupported(http_server, headers):
         assert k not in response.headers
 
 
-def test_rpc_post_no_origin_ok_but_doesnt_set_cors_headers(http_server, headers):
+def test_rpc_post_no_origin_ok_but_doesnt_set_cors_headers(
+    http_server, headers
+) -> None:
     headers.update({"Content-Type": "application/json"})
     response = http_server.fetch(
         "/mopidy/rpc", method="POST", body="hi", headers=headers
@@ -189,7 +191,7 @@ def test_rpc_post_no_origin_ok_but_doesnt_set_cors_headers(http_server, headers)
         assert k not in response.headers
 
 
-def test_rpc_post_with_origin_ok_sets_cors_headers(http_server, headers):
+def test_rpc_post_with_origin_ok_sets_cors_headers(http_server, headers) -> None:
     headers.update(
         {"Content-Type": "application/json", "Origin": "http://foobar:6680"},
     )
@@ -205,14 +207,14 @@ def test_rpc_post_with_origin_ok_sets_cors_headers(http_server, headers):
 
 
 @pytest.mark.parametrize("http_config", [{"csrf_protection": False}])
-def test_rpc_no_csrf_options_no_origin_success(http_server, headers):
+def test_rpc_no_csrf_options_no_origin_success(http_server, headers) -> None:
     response = http_server.fetch("/mopidy/rpc", method="OPTIONS", headers=headers)
 
     assert response.code == 204
 
 
 @pytest.mark.parametrize("http_config", [{"csrf_protection": False}])
-def test_rpc_no_csrf_post_no_content_type_ok(http_server, headers):
+def test_rpc_no_csrf_post_no_content_type_ok(http_server, headers) -> None:
     response = http_server.fetch(
         "/mopidy/rpc",
         method="POST",
@@ -230,34 +232,34 @@ def allowed():
     return set()
 
 
-def test_check_origin_missing_origin_blocked(headers, allowed):
+def test_check_origin_missing_origin_blocked(headers, allowed) -> None:
     assert not handlers.check_origin(None, headers, allowed)
 
 
-def test_check_origin_empty_origin_allowed(headers, allowed):
+def test_check_origin_empty_origin_allowed(headers, allowed) -> None:
     assert handlers.check_origin("", headers, allowed)
 
 
-def test_check_origin_chrome_file_origin_allowed(headers, allowed):
+def test_check_origin_chrome_file_origin_allowed(headers, allowed) -> None:
     assert handlers.check_origin("file://", headers, allowed)
 
 
-def test_check_origin_firefox_null_origin_allowed(headers, allowed):
+def test_check_origin_firefox_null_origin_allowed(headers, allowed) -> None:
     assert handlers.check_origin("null", headers, allowed)
 
 
-def test_check_origin_same_host_origin_allowed(headers, allowed):
+def test_check_origin_same_host_origin_allowed(headers, allowed) -> None:
     assert handlers.check_origin("http://localhost:6680", headers, allowed)
 
 
-def test_check_origin_different_host_origin_blocked(headers, allowed):
+def test_check_origin_different_host_origin_blocked(headers, allowed) -> None:
     assert not handlers.check_origin("http://other:6680", headers, allowed)
 
 
-def test_check_origin_different_port_blocked(headers, allowed):
+def test_check_origin_different_port_blocked(headers, allowed) -> None:
     assert not handlers.check_origin("http://localhost:80", headers, allowed)
 
 
-def test_check_origin_extra_origin_allowed(headers, allowed):
+def test_check_origin_extra_origin_allowed(headers, allowed) -> None:
     allowed.add("other:6680")
     assert handlers.check_origin("http://other:6680", headers, allowed)

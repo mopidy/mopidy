@@ -16,7 +16,7 @@ def pipeline():
     pipeline.teardown()
 
 
-def test_uri_scheme_without_a_source_element_gives_media_reader_error():
+def test_uri_scheme_without_a_source_element_gives_media_reader_error() -> None:
     with pytest.raises(MediaReaderError, match="nosuchscheme"):
         GstReaderPipeline("nosuchscheme:foo")
 
@@ -26,7 +26,9 @@ def element():
     return Gst.ElementFactory.make("fakesink")
 
 
-def test_decode_bus_message_decodes_the_stream_found_by_parsebin(pipeline, element):
+def test_decode_bus_message_decodes_the_stream_found_by_parsebin(
+    pipeline, element
+) -> None:
     structure = Gst.Structure.new_empty("mopidy-stream-found")
     structure.set_value("mime", "audio/mpeg")
     structure.set_value("playable", True)
@@ -37,14 +39,14 @@ def test_decode_bus_message_decodes_the_stream_found_by_parsebin(pipeline, eleme
     )
 
 
-def test_decode_bus_message_drops_other_application_messages(pipeline, element):
+def test_decode_bus_message_drops_other_application_messages(pipeline, element) -> None:
     structure = Gst.Structure.new_empty("something-else")
     message = Gst.Message.new_application(element, structure)
 
     assert pipeline._decode_bus_message(message) is None
 
 
-def test_decode_bus_message_decodes_an_error(pipeline, element):
+def test_decode_bus_message_decodes_an_error(pipeline, element) -> None:
     error = GLib.Error.new_literal(Gst.CoreError.quark(), "bad", Gst.CoreError.FAILED)
     message = Gst.Message.new_error(element, error, "debug text")
 
@@ -54,13 +56,13 @@ def test_decode_bus_message_decodes_an_error(pipeline, element):
     assert decoded.debug == "debug text"
 
 
-def test_decode_bus_message_decodes_a_duration_change(pipeline, element):
+def test_decode_bus_message_decodes_a_duration_change(pipeline, element) -> None:
     message = Gst.Message.new_duration_changed(element)
 
     assert pipeline._decode_bus_message(message) == types.GstDurationChanged()
 
 
-def test_decode_bus_message_converts_the_tags(pipeline, element):
+def test_decode_bus_message_converts_the_tags(pipeline, element) -> None:
     taglist = Gst.TagList.new_empty()
     taglist.add_value(Gst.TagMergeMode.APPEND, "title", "a title")
     message = Gst.Message.new_tag(element, taglist)
@@ -68,7 +70,7 @@ def test_decode_bus_message_converts_the_tags(pipeline, element):
     assert pipeline._decode_bus_message(message) == types.GstTag({"title": ["a title"]})
 
 
-def test_decode_bus_message_drops_what_the_reader_ignores(pipeline, element):
+def test_decode_bus_message_drops_what_the_reader_ignores(pipeline, element) -> None:
     message = Gst.Message.new_latency(element)
 
     assert pipeline._decode_bus_message(message) is None

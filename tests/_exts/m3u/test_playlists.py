@@ -13,7 +13,7 @@ from mopidy.models import Playlist, Track
 from tests import path_to_data_dir
 
 
-def generate_song(i):
+def generate_song(i) -> str:
     return f"dummy:track:song{i}"
 
 
@@ -29,7 +29,7 @@ class TestM3UPlaylistsProvider:
         },
     }
 
-    def setup_method(self):
+    def setup_method(self) -> None:
         self.config["m3u"]["playlists_dir"] = pathlib.Path(tempfile.mkdtemp())
         self.playlists_dir = self.config["m3u"]["playlists_dir"]
         self.base_dir = self.config["m3u"]["base_dir"] or self.playlists_dir
@@ -37,13 +37,13 @@ class TestM3UPlaylistsProvider:
         backend = M3UBackend.start(config=self.config).proxy()
         self.core = core.Core(config=self.config, backends=[backend])
 
-    def teardown_method(self):
+    def teardown_method(self) -> None:
         pykka.ActorRegistry.stop_all()
 
         if self.playlists_dir.exists():
             shutil.rmtree(str(self.playlists_dir))
 
-    def test_created_playlist_is_persisted(self):
+    def test_created_playlist_is_persisted(self) -> None:
         uri = "m3u:test.m3u"
         path = self.playlists_dir / "test.m3u"
         assert not path.exists()
@@ -53,14 +53,14 @@ class TestM3UPlaylistsProvider:
         assert uri == playlist.uri
         assert path.exists()
 
-    def test_create_sanitizes_playlist_name(self):
+    def test_create_sanitizes_playlist_name(self) -> None:
         playlist = self.core.playlists.create("  ../../test FOO baR ")
         assert playlist.name == "..|..|test FOO baR"
         path = self.playlists_dir / "..|..|test FOO baR.m3u"
         assert self.playlists_dir == path.parent
         assert path.exists()
 
-    def test_saved_playlist_is_persisted(self):
+    def test_saved_playlist_is_persisted(self) -> None:
         uri1 = "m3u:test1.m3u"
         uri2 = "m3u:test2.m3u"
 
@@ -79,7 +79,7 @@ class TestM3UPlaylistsProvider:
         assert not path1.exists()
         assert path2.exists()
 
-    def test_deleted_playlist_is_removed(self):
+    def test_deleted_playlist_is_removed(self) -> None:
         uri = "m3u:test.m3u"
         path = self.playlists_dir / "test.m3u"
 
@@ -94,12 +94,12 @@ class TestM3UPlaylistsProvider:
         assert success
         assert not path.exists()
 
-    def test_delete_on_path_outside_playlist_dir_returns_none(self):
+    def test_delete_on_path_outside_playlist_dir_returns_none(self) -> None:
         success = self.core.playlists.delete("m3u:///etc/passwd")
 
         assert not success
 
-    def test_playlist_contents_is_written_to_disk(self):
+    def test_playlist_contents_is_written_to_disk(self) -> None:
         track = Track(uri=generate_song(1))
         playlist = self.core.playlists.create("test")
         playlist = self.core.playlists.save(playlist.replace(tracks=[track]))
@@ -109,7 +109,7 @@ class TestM3UPlaylistsProvider:
 
         assert track.uri == contents.strip()
 
-    def test_extended_playlist_contents_is_written_to_disk(self):
+    def test_extended_playlist_contents_is_written_to_disk(self) -> None:
         track = Track(uri=generate_song(1), name="Test", length=60000)
         playlist = self.core.playlists.create("test")
         playlist = self.core.playlists.save(playlist.replace(tracks=[track]))
@@ -119,7 +119,7 @@ class TestM3UPlaylistsProvider:
 
         assert ["#EXTM3U", "#EXTINF:-1,Test", track.uri] == m3u
 
-    def test_latin1_playlist_contents_is_written_to_disk(self):
+    def test_latin1_playlist_contents_is_written_to_disk(self) -> None:
         track = Track(uri=generate_song(1), name="Test\x9f", length=60000)
         playlist = self.core.playlists.create("test")
         playlist = self.core.playlists.save(playlist.replace(tracks=[track]))
@@ -132,7 +132,7 @@ class TestM3UPlaylistsProvider:
             track_uri = track.uri.encode()
         assert [b"#EXTM3U", b"#EXTINF:-1,Test\x9f", track_uri] == m3u
 
-    def test_utf8_playlist_contents_is_replaced_and_written_to_disk(self):
+    def test_utf8_playlist_contents_is_replaced_and_written_to_disk(self) -> None:
         track = Track(uri=generate_song(1), name="Test\u07b4", length=60000)
         playlist = self.core.playlists.create("test")
         playlist = self.core.playlists.save(playlist.replace(tracks=[track]))
@@ -145,7 +145,7 @@ class TestM3UPlaylistsProvider:
             track_uri = track.uri.encode()
         assert [b"#EXTM3U", b"#EXTINF:-1,Test?", track_uri] == m3u
 
-    def test_latin1_playlist_contents_is_read_from_disk(self):
+    def test_latin1_playlist_contents_is_read_from_disk(self) -> None:
         path = self.playlists_dir / "test.m3u"
         path.write_bytes("#EXTM3U\n#EXTINF:-1,Blåbær\nfile:///a\n".encode("latin-1"))
 
@@ -153,7 +153,7 @@ class TestM3UPlaylistsProvider:
 
         assert result.tracks == (Track(uri="file:///a", name="Blåbær"),)
 
-    def test_utf8_playlist_contents_is_read_from_m3u8_file(self):
+    def test_utf8_playlist_contents_is_read_from_m3u8_file(self) -> None:
         path = self.playlists_dir / "test.m3u8"
         path.write_bytes("#EXTM3U\n#EXTINF:-1,Blåbær\nfile:///a\n".encode())
 
@@ -161,7 +161,7 @@ class TestM3UPlaylistsProvider:
 
         assert result.tracks == (Track(uri="file:///a", name="Blåbær"),)
 
-    def test_playlists_are_loaded_at_startup(self):
+    def test_playlists_are_loaded_at_startup(self) -> None:
         track = Track(uri="dummy:track:path2")
         playlist = self.core.playlists.create("test")
         playlist = playlist.replace(tracks=[track])
@@ -177,7 +177,7 @@ class TestM3UPlaylistsProvider:
         platform.system() == "Darwin",
         reason='macOS 10.13 raises IOError "Illegal byte sequence" on open.',
     )
-    def test_load_playlist_with_nonfilesystem_encoding_of_filename(self):
+    def test_load_playlist_with_nonfilesystem_encoding_of_filename(self) -> None:
         playlist_name = "øæå.m3u".encode("latin-1")
         playlist_name = playlist_name.decode(errors="surrogateescape")
         path = self.playlists_dir / playlist_name
@@ -190,26 +190,26 @@ class TestM3UPlaylistsProvider:
         assert result[0].name == "���"
 
     @pytest.mark.skip(reason="Not implemented")
-    def test_playlists_dir_is_created(self):
+    def test_playlists_dir_is_created(self) -> None:
         pass
 
-    def test_create_returns_playlist_with_name_set(self):
+    def test_create_returns_playlist_with_name_set(self) -> None:
         playlist = self.core.playlists.create("test")
         assert playlist.name == "test"
 
-    def test_create_returns_playlist_with_uri_set(self):
+    def test_create_returns_playlist_with_uri_set(self) -> None:
         playlist = self.core.playlists.create("test")
         assert playlist.uri
 
-    def test_create_adds_playlist_to_playlists_collection(self):
+    def test_create_adds_playlist_to_playlists_collection(self) -> None:
         playlist = self.core.playlists.create("test")
         playlists = self.core.playlists.as_list()
         assert playlist.uri in [ref.uri for ref in playlists]
 
-    def test_as_list_empty_to_start_with(self):
+    def test_as_list_empty_to_start_with(self) -> None:
         assert len(self.core.playlists.as_list()) == 0
 
-    def test_as_list_ignores_non_playlists(self):
+    def test_as_list_ignores_non_playlists(self) -> None:
         path = self.playlists_dir / "test.foo"
         path.touch()
         assert path.exists()
@@ -218,10 +218,10 @@ class TestM3UPlaylistsProvider:
 
         assert len(self.core.playlists.as_list()) == 0
 
-    def test_delete_non_existent_playlist(self):
+    def test_delete_non_existent_playlist(self) -> None:
         self.core.playlists.delete("m3u:unknown")
 
-    def test_delete_playlist_removes_it_from_the_collection(self):
+    def test_delete_playlist_removes_it_from_the_collection(self) -> None:
         playlist = self.core.playlists.create("test")
         assert playlist == self.core.playlists.lookup(playlist.uri)
 
@@ -229,7 +229,7 @@ class TestM3UPlaylistsProvider:
 
         assert self.core.playlists.lookup(playlist.uri) is None
 
-    def test_delete_playlist_without_file(self):
+    def test_delete_playlist_without_file(self) -> None:
         playlist = self.core.playlists.create("test")
         assert playlist == self.core.playlists.lookup(playlist.uri)
 
@@ -242,19 +242,19 @@ class TestM3UPlaylistsProvider:
         self.core.playlists.delete(playlist.uri)
         assert self.core.playlists.lookup(playlist.uri) is None
 
-    def test_lookup_finds_playlist_by_uri(self):
+    def test_lookup_finds_playlist_by_uri(self) -> None:
         original_playlist = self.core.playlists.create("test")
 
         looked_up_playlist = self.core.playlists.lookup(original_playlist.uri)
 
         assert original_playlist == looked_up_playlist
 
-    def test_lookup_on_path_outside_playlist_dir_returns_none(self):
+    def test_lookup_on_path_outside_playlist_dir_returns_none(self) -> None:
         result = self.core.playlists.lookup("m3u:///etc/passwd")
 
         assert result is None
 
-    def test_refresh(self):
+    def test_refresh(self) -> None:
         playlist = self.core.playlists.create("test")
         assert playlist == self.core.playlists.lookup(playlist.uri)
 
@@ -262,7 +262,7 @@ class TestM3UPlaylistsProvider:
 
         assert playlist == self.core.playlists.lookup(playlist.uri)
 
-    def test_save_replaces_existing_playlist_with_updated_playlist(self):
+    def test_save_replaces_existing_playlist_with_updated_playlist(self) -> None:
         playlist1 = self.core.playlists.create("test1")
         assert playlist1 == self.core.playlists.lookup(playlist1.uri)
 
@@ -271,7 +271,7 @@ class TestM3UPlaylistsProvider:
         assert self.core.playlists.lookup(playlist1.uri) is None
         assert playlist2 == self.core.playlists.lookup(playlist2.uri)
 
-    def test_save_renames_playlist_to_name_with_dot(self):
+    def test_save_renames_playlist_to_name_with_dot(self) -> None:
         playlist = self.core.playlists.create("test")
         self.core.playlists.save(playlist.replace(tracks=[Track(uri="dummy:a")]))
         other = self.core.playlists.create("other")
@@ -282,13 +282,13 @@ class TestM3UPlaylistsProvider:
         assert renamed == self.core.playlists.lookup(renamed.uri)
         assert len(self.core.playlists.lookup(playlist.uri).tracks) == 1
 
-    def test_save_with_blank_name_keeps_playlist(self):
+    def test_save_with_blank_name_keeps_playlist(self) -> None:
         playlist = self.core.playlists.create("test")
 
         assert self.core.playlists.save(playlist.replace(name="  ")) is None
         assert self.core.playlists.lookup(playlist.uri).name == "test"
 
-    def test_create_replaces_existing_playlist_with_updated_playlist(self):
+    def test_create_replaces_existing_playlist_with_updated_playlist(self) -> None:
         track = Track(uri=generate_song(1))
         playlist1 = self.core.playlists.create("test")
         playlist1 = self.core.playlists.save(playlist1.replace(tracks=[track]))
@@ -299,17 +299,17 @@ class TestM3UPlaylistsProvider:
         assert playlist1 != self.core.playlists.lookup(playlist1.uri)
         assert playlist2 == self.core.playlists.lookup(playlist1.uri)
 
-    def test_save_playlist_with_new_uri(self):
+    def test_save_playlist_with_new_uri(self) -> None:
         uri = "m3u:test.m3u"
         self.core.playlists.save(Playlist(uri=uri))
         path = self.playlists_dir / "test.m3u"
         assert path.exists()
 
-    def test_save_on_path_outside_playlist_dir_returns_none(self):
+    def test_save_on_path_outside_playlist_dir_returns_none(self) -> None:
         result = self.core.playlists.save(Playlist(uri="m3u:///tmp/test.m3u"))
         assert result is None
 
-    def test_playlist_with_unknown_track(self):
+    def test_playlist_with_unknown_track(self) -> None:
         track = Track(uri="file:///dev/null")
         playlist = self.core.playlists.create("test")
         playlist = playlist.replace(tracks=[track])
@@ -321,7 +321,7 @@ class TestM3UPlaylistsProvider:
         assert playlist.name == result.name
         assert track.uri == result.tracks[0].uri
 
-    def test_playlist_with_absolute_path(self):
+    def test_playlist_with_absolute_path(self) -> None:
         track = Track(uri="/tmp/test.mp3")
         filepath = pathlib.Path("/tmp/test.mp3")
         playlist = self.core.playlists.create("test")
@@ -334,7 +334,7 @@ class TestM3UPlaylistsProvider:
         assert playlist.name == result.name
         assert filepath.as_uri() == result.tracks[0].uri
 
-    def test_playlist_with_relative_path(self):
+    def test_playlist_with_relative_path(self) -> None:
         track = Track(uri="test.mp3")
         filepath = self.base_dir / "test.mp3"
         playlist = self.core.playlists.create("test")
@@ -347,7 +347,7 @@ class TestM3UPlaylistsProvider:
         assert playlist.name == result.name
         assert filepath.resolve().as_uri() == result.tracks[0].uri
 
-    def test_playlist_with_pls_content(self):
+    def test_playlist_with_pls_content(self) -> None:
         path = self.playlists_dir / "test.m3u"
         path.write_bytes(
             b"[playlist]\n"
@@ -363,8 +363,8 @@ class TestM3UPlaylistsProvider:
             Track(uri="http://example.com/stream", name="Radio"),
         )
 
-    def test_playlist_sort_order(self):
-        def check_order(playlists, names):
+    def test_playlist_sort_order(self) -> None:
+        def check_order(playlists, names) -> None:
             assert names == [playlist.name for playlist in playlists]
 
         self.core.playlists.create("c")
@@ -387,7 +387,7 @@ class TestM3UPlaylistsProvider:
 
         check_order(self.core.playlists.as_list(), ["b", "d"])
 
-    def test_get_items_returns_item_refs(self):
+    def test_get_items_returns_item_refs(self) -> None:
         track = Track(uri="dummy:a", name="A", length=60000)
         playlist = self.core.playlists.create("test")
         playlist = self.core.playlists.save(playlist.replace(tracks=[track]))
@@ -399,18 +399,18 @@ class TestM3UPlaylistsProvider:
         assert item_refs[0].uri == "dummy:a"
         assert item_refs[0].name == "A"
 
-    def test_get_items_of_unknown_playlist_returns_none(self):
+    def test_get_items_of_unknown_playlist_returns_none(self) -> None:
         item_refs = self.core.playlists.get_items("dummy:unknown")
 
         assert item_refs is None
 
-    def test_get_items_from_file_outside_playlist_dir_returns_none(self):
+    def test_get_items_from_file_outside_playlist_dir_returns_none(self) -> None:
         item_refs = self.core.playlists.get_items("m3u:///etc/passwd")
 
         assert item_refs is None
 
 
 class TestM3UPlaylistsProviderBaseDirectory(TestM3UPlaylistsProvider):
-    def setup_method(self):
+    def setup_method(self) -> None:
         self.config["m3u"]["base_dir"] = pathlib.Path(tempfile.mkdtemp())
         super().setup_method()

@@ -24,7 +24,7 @@ def tracks():
     ]
 
 
-def test_add_track(history, tracks):
+def test_add_track(history, tracks) -> None:
     history._add_track(track=tracks[0])
     assert history.get_length() == 1
 
@@ -35,14 +35,14 @@ def test_add_track(history, tracks):
     assert history.get_length() == 3
 
 
-def test_non_tracks_are_rejected(history):
+def test_non_tracks_are_rejected(history) -> None:
     with pytest.raises(TypeError):
         history._add_track(track=object())
 
     assert history.get_length() == 0
 
 
-def test_history_entry_contents(history, tracks):
+def test_history_entry_contents(history, tracks) -> None:
     track = tracks[0]
     history._add_track(track=track)
 
@@ -56,7 +56,7 @@ def test_history_entry_contents(history, tracks):
         assert artist.name in ref.name
 
 
-def test_track_artist_no_name(history, tracks):
+def test_track_artist_no_name(history, tracks) -> None:
     history._add_track(track=tracks[3])
     assert history.get_length() == 1
 
@@ -75,7 +75,7 @@ def refs(state_tracks):
     return [Ref.track(uri=t.uri, name=t.name) for t in state_tracks]
 
 
-def test_state_save(history, state_tracks, refs):
+def test_state_save(history, state_tracks, refs) -> None:
     history._add_track(track=state_tracks[2])
     history._add_track(track=state_tracks[1])
 
@@ -87,7 +87,7 @@ def test_state_save(history, state_tracks, refs):
     assert value.history[1].track == refs[2]
 
 
-def test_state_load(history, state_tracks, refs):
+def test_state_load(history, state_tracks, refs) -> None:
     state = HistoryState(
         history=[
             HistoryTrack(timestamp=34, track=refs[0]),
@@ -114,10 +114,10 @@ def test_state_load(history, state_tracks, refs):
     assert hist[3] == (56, refs[1])
 
 
-def test_state_load_invalid_type(history):
+def test_state_load_invalid_type(history) -> None:
     with pytest.raises(TypeError):
         history._load_state(state=11, coverage=None)
 
 
-def test_state_load_none(history):
+def test_state_load_none(history) -> None:
     history._load_state(state=None, coverage=None)

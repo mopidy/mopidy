@@ -15,7 +15,7 @@ def create_proxy(config=None, audio=None):
 
 
 class DummyBackend(pykka.ThreadingActor, backend.Backend):
-    def __init__(self, config, audio):
+    def __init__(self, config, audio) -> None:
         super().__init__()
 
         self.library = DummyLibraryProvider(backend=self)
@@ -31,7 +31,7 @@ class DummyBackend(pykka.ThreadingActor, backend.Backend):
 class DummyLibraryProvider(backend.LibraryProvider):
     root_directory = Ref.directory(uri="dummy:/", name="dummy")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.dummy_library = []
         self.dummy_get_distinct_result = {}
@@ -48,7 +48,7 @@ class DummyLibraryProvider(backend.LibraryProvider):
     def lookup_many(self, uris):
         return {uri: [t for t in self.dummy_library if uri == t.uri] for uri in uris}
 
-    def refresh(self, uri=None):
+    def refresh(self, uri=None) -> None:
         pass
 
     def search(self, query=None, uris=None, exact=False):
@@ -58,34 +58,34 @@ class DummyLibraryProvider(backend.LibraryProvider):
 
 
 class DummyPlaybackProvider(backend.PlaybackProvider):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._uri = None
         self._time_position = 0
 
-    def pause(self):
+    def pause(self) -> bool:
         return True
 
     def play(self):
         return self._uri and self._uri != "dummy:error"
 
-    def change_track(self, track):
+    def change_track(self, track) -> bool:
         """Pass a track with URI 'dummy:error' to force failure"""
         self._uri = track.uri
         self._time_position = 0
         return True
 
-    def prepare_change(self):
+    def prepare_change(self) -> None:
         pass
 
-    def resume(self):
+    def resume(self) -> bool:
         return True
 
-    def seek(self, time_position):
+    def seek(self, time_position) -> bool:
         self._time_position = time_position
         return True
 
-    def stop(self):
+    def stop(self) -> bool:
         self._uri = None
         return True
 
@@ -94,16 +94,16 @@ class DummyPlaybackProvider(backend.PlaybackProvider):
 
 
 class DummyPlaylistsProvider(backend.PlaylistsProvider):
-    def __init__(self, backend):
+    def __init__(self, backend) -> None:
         super().__init__(backend)
         self._playlists = []
         self._allow_save = True
 
-    def set_dummy_playlists(self, playlists):
+    def set_dummy_playlists(self, playlists) -> None:
         """For tests using the dummy provider through an actor proxy."""
         self._playlists = playlists
 
-    def set_allow_save(self, enabled):
+    def set_allow_save(self, enabled) -> None:
         self._allow_save = enabled
 
     def as_list(self):
@@ -121,7 +121,7 @@ class DummyPlaylistsProvider(backend.PlaylistsProvider):
                 return playlist
         return None
 
-    def refresh(self):
+    def refresh(self) -> None:
         pass
 
     def create(self, name):
@@ -129,7 +129,7 @@ class DummyPlaylistsProvider(backend.PlaylistsProvider):
         self._playlists.append(playlist)
         return playlist
 
-    def delete(self, uri):
+    def delete(self, uri) -> None:
         playlist = self.lookup(uri)
         if playlist:
             self._playlists.remove(playlist)

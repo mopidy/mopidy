@@ -41,7 +41,7 @@ def provider(
     return actor.StreamBackend(config=config).playback
 
 
-def test_translate_uri_gives_the_playback_target(provider, media_reader):
+def test_translate_uri_gives_the_playback_target(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = PlaybackTarget(
         uri=STREAM_URI,
         info=MediaInfo(track=Track(uri=STREAM_URI), playable=True, seekable=False),
@@ -56,7 +56,7 @@ def test_translate_uri_gives_the_playback_target(provider, media_reader):
     assert result == STREAM_URI
 
 
-def test_translate_uri_gives_unverified_playback_target(provider, media_reader):
+def test_translate_uri_gives_unverified_playback_target(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = PlaybackTarget(
         uri=STREAM_URI, info=None, entry=None
     )
@@ -68,7 +68,7 @@ def test_translate_uri_gives_unverified_playback_target(provider, media_reader):
 
 def test_translate_uri_gives_none_if_no_playback_target_is_found(
     provider, media_reader
-):
+) -> None:
     media_reader.find_playback_target.return_value = None
 
     result = provider.translate_uri(PLAYLIST_URI)
@@ -78,7 +78,7 @@ def test_translate_uri_gives_none_if_no_playback_target_is_found(
 
 def test_translate_uri_does_not_give_playlist_entry_with_scheme_not_in_protocols(
     config, httpx_mock
-):
+) -> None:
     file_uri = paths.path_to_uri(path_to_data_dir("scanner/simple/song1.ogg"))
     httpx_mock.add_response(url=PLAYLIST_URI, text=f"#EXTM3U\n{file_uri}\n")
     provider = actor.StreamBackend(config=config).playback
@@ -86,7 +86,7 @@ def test_translate_uri_does_not_give_playlist_entry_with_scheme_not_in_protocols
     assert provider.translate_uri(PLAYLIST_URI) is None
 
 
-def test_translate_uri_ignores_unknown_scheme(provider, media_reader):
+def test_translate_uri_ignores_unknown_scheme(provider, media_reader) -> None:
     result = provider.translate_uri("rtsp://example.com/stream")
 
     assert result is None
@@ -105,7 +105,9 @@ def target(*, seekable: bool, length: int | None = None) -> PlaybackTarget:
     )
 
 
-def test_is_live_if_target_is_not_seekable_and_has_no_length(provider, media_reader):
+def test_is_live_if_target_is_not_seekable_and_has_no_length(
+    provider, media_reader
+) -> None:
     media_reader.find_playback_target.return_value = target(seekable=False)
 
     uri = provider.translate_uri(PLAYLIST_URI)
@@ -113,7 +115,7 @@ def test_is_live_if_target_is_not_seekable_and_has_no_length(provider, media_rea
     assert provider.is_live(uri) is True
 
 
-def test_is_not_live_if_target_is_seekable(provider, media_reader):
+def test_is_not_live_if_target_is_seekable(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = target(seekable=True)
 
     uri = provider.translate_uri(PLAYLIST_URI)
@@ -121,7 +123,7 @@ def test_is_not_live_if_target_is_seekable(provider, media_reader):
     assert provider.is_live(uri) is False
 
 
-def test_is_not_live_if_target_has_a_length(provider, media_reader):
+def test_is_not_live_if_target_has_a_length(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = target(
         seekable=False, length=180_000
     )
@@ -131,7 +133,7 @@ def test_is_not_live_if_target_has_a_length(provider, media_reader):
     assert provider.is_live(uri) is False
 
 
-def test_is_not_live_if_target_is_not_playable(provider, media_reader):
+def test_is_not_live_if_target_is_not_playable(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = PlaybackTarget(
         uri=STREAM_URI,
         info=MediaInfo(track=Track(uri=STREAM_URI), playable=False, seekable=False),
@@ -143,7 +145,7 @@ def test_is_not_live_if_target_is_not_playable(provider, media_reader):
     assert provider.is_live(uri) is False
 
 
-def test_is_not_live_if_target_is_unverified(provider, media_reader):
+def test_is_not_live_if_target_is_unverified(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = PlaybackTarget(
         uri=STREAM_URI, info=None, entry=None
     )
@@ -153,7 +155,7 @@ def test_is_not_live_if_target_is_unverified(provider, media_reader):
     assert provider.is_live(uri) is False
 
 
-def test_is_not_live_if_uri_matches_metadata_blacklist(config, media_reader):
+def test_is_not_live_if_uri_matches_metadata_blacklist(config, media_reader) -> None:
     config["stream"]["metadata_blacklist"] = [STREAM_URI]
     provider = actor.StreamBackend(config=config).playback
 
@@ -163,7 +165,7 @@ def test_is_not_live_if_uri_matches_metadata_blacklist(config, media_reader):
     media_reader.find_playback_target.assert_not_called()
 
 
-def test_is_not_live_for_another_uri(provider, media_reader):
+def test_is_not_live_for_another_uri(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = target(seekable=False)
 
     provider.translate_uri(PLAYLIST_URI)
@@ -171,7 +173,7 @@ def test_is_not_live_for_another_uri(provider, media_reader):
     assert provider.is_live("http://example.com/other.mp3") is False
 
 
-def test_is_not_live_after_translating_another_uri(provider, media_reader):
+def test_is_not_live_after_translating_another_uri(provider, media_reader) -> None:
     media_reader.find_playback_target.return_value = target(seekable=False)
     uri = provider.translate_uri(PLAYLIST_URI)
     media_reader.find_playback_target.return_value = None
@@ -181,5 +183,5 @@ def test_is_not_live_after_translating_another_uri(provider, media_reader):
     assert provider.is_live(uri) is False
 
 
-def test_is_not_live_before_translate_uri(provider):
+def test_is_not_live_before_translate_uri(provider) -> None:
     assert provider.is_live(STREAM_URI) is False

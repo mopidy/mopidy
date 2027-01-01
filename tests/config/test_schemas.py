@@ -21,11 +21,11 @@ def values():
     return {"bar": "123", "foo": "456", "baz": "678"}
 
 
-def test_config_schema_deserialize(schema, values):
+def test_config_schema_deserialize(schema, values) -> None:
     schema.deserialize(values)
 
 
-def test_config_schema_deserialize_with_missing_value(schema, values):
+def test_config_schema_deserialize_with_missing_value(schema, values) -> None:
     del values["foo"]
 
     result, errors = schema.deserialize(values)
@@ -36,7 +36,7 @@ def test_config_schema_deserialize_with_missing_value(schema, values):
     assert result == {}
 
 
-def test_config_schema_deserialize_with_extra_value(schema, values):
+def test_config_schema_deserialize_with_extra_value(schema, values) -> None:
     values["extra"] = "123"
 
     result, errors = schema.deserialize(values)
@@ -47,7 +47,7 @@ def test_config_schema_deserialize_with_extra_value(schema, values):
     assert result == {}
 
 
-def test_config_schema_deserialize_with_deserialization_error(schema, values):
+def test_config_schema_deserialize_with_deserialization_error(schema, values) -> None:
     schema["foo"].deserialize.side_effect = ValueError("failure")
 
     result, errors = schema.deserialize(values)
@@ -58,7 +58,9 @@ def test_config_schema_deserialize_with_deserialization_error(schema, values):
     assert result == {}
 
 
-def test_config_schema_deserialize_with_multiple_deserialization_errors(schema, values):
+def test_config_schema_deserialize_with_multiple_deserialization_errors(
+    schema, values
+) -> None:
     schema["foo"].deserialize.side_effect = ValueError("failure")
     schema["bar"].deserialize.side_effect = ValueError("other")
 
@@ -72,7 +74,7 @@ def test_config_schema_deserialize_with_multiple_deserialization_errors(schema, 
 
 def test_config_schema_deserialize_deserialization_unknown_and_missing_errors(
     schema, values
-):
+) -> None:
     values["extra"] = "123"
     schema["bar"].deserialize.side_effect = ValueError("failure")
     del values["baz"]
@@ -89,7 +91,7 @@ def test_config_schema_deserialize_deserialization_unknown_and_missing_errors(
     assert result["baz"] is None
 
 
-def test_config_schema_deserialize_deprecated_value(schema, values):
+def test_config_schema_deserialize_deprecated_value(schema, values) -> None:
     schema["foo"] = types.Deprecated()
 
     result, errors = schema.deserialize(values)
@@ -97,7 +99,7 @@ def test_config_schema_deserialize_deprecated_value(schema, values):
     assert "foo" not in errors
 
 
-def test_map_config_schema_conversion():
+def test_map_config_schema_conversion() -> None:
     schema = schemas.MapConfigSchema("test", types.LogLevel())
     result, errors = schema.deserialize({"foo.bar": "DEBUG", "baz": "INFO"})
 
@@ -106,7 +108,7 @@ def test_map_config_schema_conversion():
     assert not errors
 
 
-def test_did_you_mean_suggestions():
+def test_did_you_mean_suggestions() -> None:
     choices = ("enabled", "username", "password", "bitrate", "timeout")
 
     suggestion = schemas._did_you_mean("bitrate", choices)

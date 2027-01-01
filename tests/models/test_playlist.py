@@ -6,7 +6,7 @@ from mopidy.types import Uri
 from tests.factories import PlaylistFactory, TrackFactory
 
 
-def test_uri():
+def test_uri() -> None:
     uri = "an_uri"
     playlist = PlaylistFactory.build(uri=uri)
     assert playlist.uri == uri
@@ -14,7 +14,7 @@ def test_uri():
         playlist.uri = Uri("")
 
 
-def test_name():
+def test_name() -> None:
     name = "a name"
     playlist = PlaylistFactory.build(name=name)
     assert playlist.name == name
@@ -22,7 +22,7 @@ def test_name():
         playlist.name = None
 
 
-def test_tracks():
+def test_tracks() -> None:
     tracks = TrackFactory.batch(3)
     playlist = PlaylistFactory.build(tracks=tracks)
     assert list(playlist.tracks) == tracks
@@ -30,13 +30,13 @@ def test_tracks():
         playlist.tracks = ()
 
 
-def test_length():
+def test_length() -> None:
     tracks = TrackFactory.batch(3)
     playlist = PlaylistFactory.build(tracks=tracks)
     assert playlist.length == 3
 
 
-def test_last_modified():
+def test_last_modified() -> None:
     last_modified = 1390942873000
     playlist = PlaylistFactory.build(last_modified=last_modified)
     assert playlist.last_modified == last_modified
@@ -44,7 +44,7 @@ def test_last_modified():
         playlist.last_modified = None
 
 
-def test_with_new_uri():
+def test_with_new_uri() -> None:
     tracks = TrackFactory.batch(1)
     last_modified = 1390942873000
     playlist = PlaylistFactory.build(
@@ -60,7 +60,7 @@ def test_with_new_uri():
     assert new_playlist.last_modified == last_modified
 
 
-def test_with_new_name():
+def test_with_new_name() -> None:
     tracks = TrackFactory.batch(1)
     last_modified = 1390942873000
     playlist = PlaylistFactory.build(
@@ -76,7 +76,7 @@ def test_with_new_name():
     assert new_playlist.last_modified == last_modified
 
 
-def test_with_new_tracks():
+def test_with_new_tracks() -> None:
     tracks = TrackFactory.batch(1)
     last_modified = 1390942873000
     playlist = PlaylistFactory.build(
@@ -93,7 +93,7 @@ def test_with_new_tracks():
     assert new_playlist.last_modified == last_modified
 
 
-def test_with_new_last_modified():
+def test_with_new_last_modified() -> None:
     tracks = TrackFactory.batch(1)
     last_modified = 1390942873000
     new_last_modified = last_modified + 1000
@@ -110,14 +110,14 @@ def test_with_new_last_modified():
     assert new_playlist.last_modified == new_last_modified
 
 
-def test_repr_without_tracks():
+def test_repr_without_tracks() -> None:
     assert (
         repr(Playlist(uri=Uri("uri"), name="name"))
         == "Playlist(uri='uri', name='name', tracks=(), last_modified=None)"
     )
 
 
-def test_repr_with_tracks():
+def test_repr_with_tracks() -> None:
     assert repr(
         Playlist(
             uri=Uri("uri"),
@@ -133,7 +133,7 @@ def test_repr_with_tracks():
     )
 
 
-def test_serialize_without_tracks():
+def test_serialize_without_tracks() -> None:
     assert Playlist(
         uri=Uri("uri"),
         name="name",
@@ -145,7 +145,7 @@ def test_serialize_without_tracks():
     }
 
 
-def test_serialize_with_tracks():
+def test_serialize_with_tracks() -> None:
     track = Track(uri=Uri("uri"), name="foo")
     assert Playlist(
         uri=Uri("uri"),

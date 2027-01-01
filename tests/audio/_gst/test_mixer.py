@@ -28,14 +28,14 @@ def adapter(element, mixer):
     ("volume", "gst_volume"),
     [(0, 0.0), (10, 0.001), (50, 0.125), (100, 1.0)],
 )
-def test_volume_scale_is_cubic(adapter, element, volume, gst_volume):
+def test_volume_scale_is_cubic(adapter, element, volume, gst_volume) -> None:
     adapter.set_volume(Percentage(volume))
 
     assert element.get_property("volume") == pytest.approx(gst_volume)
 
 
 @pytest.mark.parametrize("volume", range(0, 101, 10))
-def test_get_volume_returns_the_volume_that_was_set(adapter, mixer, volume):
+def test_get_volume_returns_the_volume_that_was_set(adapter, mixer, volume) -> None:
     adapter.set_volume(Percentage(volume))
 
     assert adapter.get_volume() == volume

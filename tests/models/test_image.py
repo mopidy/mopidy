@@ -5,7 +5,7 @@ from mopidy.types import Uri
 from tests.factories import ImageFactory
 
 
-def test_uri():
+def test_uri() -> None:
     uri = "an_uri"
     image = ImageFactory.build(uri=uri)
     assert image.uri == uri
@@ -13,14 +13,14 @@ def test_uri():
         image.uri = Uri("")
 
 
-def test_width():
+def test_width() -> None:
     image = ImageFactory.build(uri="uri", width=100)
     assert image.width == 100
     with pytest.raises(pydantic.ValidationError):
         image.width = None
 
 
-def test_height():
+def test_height() -> None:
     image = ImageFactory.build(uri="uri", height=100)
     assert image.height == 100
     with pytest.raises(pydantic.ValidationError):

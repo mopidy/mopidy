@@ -25,17 +25,19 @@ def track_uri():
     return paths.path_to_uri(path_to_data_dir("song1.wav"))
 
 
-def test_translate_uri_of_audio_file(provider, track_uri):
+def test_translate_uri_of_audio_file(provider, track_uri) -> None:
     assert provider.translate_uri(track_uri) == track_uri
 
 
 @pytest.mark.parametrize("metadata_timeout", [0])
-def test_translate_uri_of_audio_file_does_not_read_metadata(provider, track_uri):
+def test_translate_uri_of_audio_file_does_not_read_metadata(
+    provider, track_uri
+) -> None:
     assert provider.translate_uri(track_uri) == track_uri
 
 
 @pytest.mark.parametrize("read_metadata", [True, False])
-def test_translate_uri_of_playlist_document(provider, tmp_path, track_uri):
+def test_translate_uri_of_playlist_document(provider, tmp_path, track_uri) -> None:
     missing_uri = paths.path_to_uri(tmp_path / "no-such-file.ogg")
     playlist_path = tmp_path / "radio.pls"
     playlist_path.write_text(
@@ -45,13 +47,13 @@ def test_translate_uri_of_playlist_document(provider, tmp_path, track_uri):
     assert provider.translate_uri(paths.path_to_uri(playlist_path)) == track_uri
 
 
-def test_translate_uri_of_file_that_cannot_be_read(provider, tmp_path):
+def test_translate_uri_of_file_that_cannot_be_read(provider, tmp_path) -> None:
     missing_uri = paths.path_to_uri(tmp_path / "no-such-file.ogg")
 
     assert provider.translate_uri(missing_uri) is None
 
 
-def test_started_backend_plays_audio_file(config, track_uri):
+def test_started_backend_plays_audio_file(config, track_uri) -> None:
     audio = DummyAudio.start().proxy()
     try:
         proxy = start_backend_actor(backend.FileBackend, config=config, audio=audio)
@@ -75,7 +77,7 @@ def test_started_backend_plays_audio_file(config, track_uri):
 @pytest.mark.httpx_mock(assert_all_responses_were_requested=False)
 def test_translate_uri_of_playlist_document_with_radio_stream(
     provider, tmp_path, httpx_mock, expected
-):
+) -> None:
     # GStreamer cannot connect to this port, so no network access is necessary.
     stream_uri = "http://127.0.0.1:1/stream.mp3"
     httpx_mock.add_response(url=stream_uri, content=b"\x00\x01")
@@ -101,12 +103,12 @@ class TestOutsideMediaDirs:
             paths.path_to_uri(path_to_data_dir("scanner")) + "/%2E%2E/song1.wav",
         ],
     )
-    def test_translate_uri_rejects_file(self, provider, uri, caplog):
+    def test_translate_uri_rejects_file(self, provider, uri, caplog) -> None:
         assert provider.translate_uri(uri) is None
         assert "Rejected attempt to play path" in caplog.text
 
     @pytest.mark.parametrize("scheme", ["file", "FILE", "pushfile"])
-    def test_playlist_entry_is_not_read(self, config, tmp_path, scheme):
+    def test_playlist_entry_is_not_read(self, config, tmp_path, scheme) -> None:
         playlist_path = tmp_path / "radio.m3u"
         playlist_path.write_text(
             f"#EXTM3U\n{scheme}://{path_to_data_dir('song1.wav')}\n"

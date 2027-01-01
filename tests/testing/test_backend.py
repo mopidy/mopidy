@@ -11,7 +11,7 @@ SEARCH_RESULT = SearchResult(uri="dummy:search", tracks=(Track(uri="dummy:a"),))
 PLAYLIST = Playlist(uri="dummy:p", name="P", tracks=(Track(uri="dummy:a", name="A"),))
 
 
-def test_add_tracks_replaces_a_track_with_the_same_uri(server):
+def test_add_tracks_replaces_a_track_with_the_same_uri(server) -> None:
     new_track = Track(uri=TRACK_A.uri, name="new")
 
     server.backend.add_tracks(TRACK_A).get()
@@ -22,31 +22,31 @@ def test_add_tracks_replaces_a_track_with_the_same_uri(server):
     }
 
 
-def test_browse_gives_the_root_directory(server):
+def test_browse_gives_the_root_directory(server) -> None:
     assert server.core.library.browse(None).get() == [ROOT]
 
 
-def test_set_browse_result(server):
+def test_set_browse_result(server) -> None:
     server.backend.set_browse_result(uri=ROOT.uri, refs=REFS).get()
 
     assert server.core.library.browse(ROOT.uri).get() == REFS
 
 
-def test_browse_with_no_result_is_empty_and_logs_a_warning(server, caplog):
+def test_browse_with_no_result_is_empty_and_logs_a_warning(server, caplog) -> None:
     with caplog.at_level(logging.WARNING):
         assert server.core.library.browse("dummy:x").get() == []
 
     assert "dummy:x" in caplog.text
 
 
-def test_set_images(server):
+def test_set_images(server) -> None:
     images = [Image(uri="http://example.com/a.jpg", width=100)]
     server.backend.set_images(uri="dummy:a", images=images).get()
 
     assert server.core.library.get_images(["dummy:a"]).get() == {"dummy:a": images}
 
 
-def test_set_image_data(server):
+def test_set_image_data(server) -> None:
     image_data = ImageData(data=b"\x89PNG")
     server.backend.set_images(
         uri="dummy:a", images=[Image(uri="http://example.com/a.png")]
@@ -62,7 +62,7 @@ def test_set_image_data(server):
     assert result == image_data
 
 
-def test_image_data_with_no_result_is_none(server):
+def test_image_data_with_no_result_is_none(server) -> None:
     server.backend.set_images(
         uri="dummy:a", images=[Image(uri="http://example.com/a.png")]
     ).get()
@@ -74,14 +74,14 @@ def test_image_data_with_no_result_is_none(server):
     assert result is None
 
 
-def test_images_with_no_result_are_empty_and_log_no_warning(server, caplog):
+def test_images_with_no_result_are_empty_and_log_no_warning(server, caplog) -> None:
     with caplog.at_level(logging.WARNING):
         assert server.core.library.get_images(["dummy:x"]).get() == {"dummy:x": []}
 
     assert caplog.text == ""
 
 
-def test_set_search_result(server):
+def test_set_search_result(server) -> None:
     server.backend.set_search_result(
         query={"artist": ["a"]}, result=SEARCH_RESULT
     ).get()
@@ -89,7 +89,7 @@ def test_set_search_result(server):
     assert server.core.library.search({"artist": ["a"]}).get() == [SEARCH_RESULT]
 
 
-def test_set_search_result_with_a_string_value(server):
+def test_set_search_result_with_a_string_value(server) -> None:
     server.backend.set_search_result(
         query={"artist": "abc"}, result=SEARCH_RESULT
     ).get()
@@ -97,7 +97,7 @@ def test_set_search_result_with_a_string_value(server):
     assert server.core.library.search({"artist": ["abc"]}).get() == [SEARCH_RESULT]
 
 
-def test_set_search_result_is_only_for_that_combination(server, caplog):
+def test_set_search_result_is_only_for_that_combination(server, caplog) -> None:
     server.backend.set_search_result(
         query={"artist": ["a"]}, uris=["dummy:x"], exact=True, result=SEARCH_RESULT
     ).get()
@@ -119,7 +119,7 @@ def test_set_search_result_is_only_for_that_combination(server, caplog):
     assert len(caplog.records) == 3
 
 
-def test_search_with_no_result_is_empty_and_logs_a_warning(server, caplog):
+def test_search_with_no_result_is_empty_and_logs_a_warning(server, caplog) -> None:
     with caplog.at_level(logging.WARNING):
         assert server.core.library.search(
             {"artist": ["a"]}, uris=["dummy:x"], exact=True
@@ -130,19 +130,19 @@ def test_search_with_no_result_is_empty_and_logs_a_warning(server, caplog):
     assert "exact=True" in caplog.text
 
 
-def test_set_distinct_result(server):
+def test_set_distinct_result(server) -> None:
     server.backend.set_distinct_result(field="artist", values={"a", "b"}).get()
 
     assert server.core.library.get_distinct("artist").get() == {"a", "b"}
 
 
-def test_set_distinct_result_for_track_name(server):
+def test_set_distinct_result_for_track_name(server) -> None:
     server.backend.set_distinct_result(field="track_name", values={"a"}).get()
 
     assert server.core.library.get_distinct("track_name").get() == {"a"}
 
 
-def test_set_distinct_result_is_only_for_that_query(server, caplog):
+def test_set_distinct_result_is_only_for_that_query(server, caplog) -> None:
     server.backend.set_distinct_result(
         field="album", query={"artist": ["a"]}, values={"x"}
     ).get()
@@ -154,7 +154,7 @@ def test_set_distinct_result_is_only_for_that_query(server, caplog):
     assert len(caplog.records) == 1
 
 
-def test_distinct_with_no_result_is_empty_and_logs_a_warning(server, caplog):
+def test_distinct_with_no_result_is_empty_and_logs_a_warning(server, caplog) -> None:
     with caplog.at_level(logging.WARNING):
         assert (
             server.core.library.get_distinct("album", {"artist": ["a"]}).get() == set()
@@ -164,7 +164,7 @@ def test_distinct_with_no_result_is_empty_and_logs_a_warning(server, caplog):
     assert "{'artist': ['a']}" in caplog.text
 
 
-def test_add_playlists(server):
+def test_add_playlists(server) -> None:
     server.backend.add_playlists(PLAYLIST).get()
 
     assert server.core.playlists.as_list().get() == [
@@ -176,7 +176,7 @@ def test_add_playlists(server):
     ]
 
 
-def test_add_playlists_replaces_a_playlist_with_the_same_uri(server):
+def test_add_playlists_replaces_a_playlist_with_the_same_uri(server) -> None:
     new_playlist = Playlist(uri=PLAYLIST.uri, name="New")
 
     server.backend.add_playlists(PLAYLIST).get()
@@ -186,14 +186,14 @@ def test_add_playlists_replaces_a_playlist_with_the_same_uri(server):
     assert len(server.core.playlists.as_list().get()) == 1
 
 
-def test_create_playlist(server):
+def test_create_playlist(server) -> None:
     playlist = server.core.playlists.create("New").get()
 
     assert playlist == Playlist(uri="dummy:New", name="New")
     assert server.core.playlists.lookup(playlist.uri).get() == playlist
 
 
-def test_save_playlist(server):
+def test_save_playlist(server) -> None:
     server.backend.add_playlists(PLAYLIST).get()
     changed = PLAYLIST.replace(name="Changed")
 
@@ -201,7 +201,7 @@ def test_save_playlist(server):
     assert server.core.playlists.lookup(PLAYLIST.uri).get() == changed
 
 
-def test_delete_playlist(server):
+def test_delete_playlist(server) -> None:
     server.backend.add_playlists(PLAYLIST).get()
 
     assert server.core.playlists.delete(PLAYLIST.uri).get() is True
@@ -209,17 +209,17 @@ def test_delete_playlist(server):
     assert server.core.playlists.as_list().get() == []
 
 
-def test_delete_unknown_playlist(server):
+def test_delete_unknown_playlist(server) -> None:
     assert server.core.playlists.delete("dummy:x").get() is False
 
 
 class SaveFailsBackend(DummyBackend):
-    def __init__(self, config):
+    def __init__(self, config) -> None:
         super().__init__(config)
         self.playlists.save = mock.Mock(return_value=None)
 
 
-def test_a_mocked_save_changes_only_save():
+def test_a_mocked_save_changes_only_save() -> None:
     with DummyServer(backend=SaveFailsBackend) as server:
         server.backend.add_playlists(PLAYLIST).get()
         created = server.core.playlists.create("New").get()

@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from typing import Never
 
 import httpx
 import pytest
@@ -28,7 +29,7 @@ def media_reader() -> Iterator[MediaReader]:
 
 
 class FakeMediaInfoReader:
-    def __init__(self, results=None):
+    def __init__(self, results=None) -> None:
         self.results = results or {}
         self.uris = []
 
@@ -88,14 +89,14 @@ def without_plugin_features():
         feature.set_rank(rank)
 
 
-def test_create_gives_a_reader_that_can_close():
+def test_create_gives_a_reader_that_can_close() -> None:
     media_reader = MediaReader.create(config=CONFIG, timeout=DurationMs(1000))
 
     assert isinstance(media_reader, MediaReader)
     media_reader.close()
 
 
-def test_create_uses_the_proxy_config(httpx_mock: HTTPXMock):
+def test_create_uses_the_proxy_config(httpx_mock: HTTPXMock) -> None:
     config = Config({"proxy": {"hostname": "proxy.example.com", "port": 8080}})
     httpx_mock.add_response(
         url="http://example.com/radio.m3u",
@@ -111,7 +112,7 @@ def test_create_uses_the_proxy_config(httpx_mock: HTTPXMock):
     assert request.headers["user-agent"].startswith("Mopidy/")
 
 
-def test_reader_is_a_context_manager():
+def test_reader_is_a_context_manager() -> None:
     with MediaReader.create(config=CONFIG, timeout=DurationMs(1000)) as media_reader:
         info = media_reader.read_media_info(uri_of("scanner/simple/song1.ogg"))
 
@@ -125,7 +126,7 @@ def test_reader_is_a_context_manager():
         ("scanner/simple/song1.ogg", 4704),
     ],
 )
-def test_read_media_info_of_audio_file(media_reader, name, length):
+def test_read_media_info_of_audio_file(media_reader, name, length) -> None:
     uri = uri_of(name)
 
     info = media_reader.read_media_info(uri)
@@ -140,7 +141,7 @@ def test_read_media_info_of_audio_file(media_reader, name, length):
     assert [artist.name for artist in info.track.artists] == ["name"]
 
 
-def test_read_media_info_of_file_with_audio_and_video(media_reader):
+def test_read_media_info_of_file_with_audio_and_video(media_reader) -> None:
     info = media_reader.read_media_info(uri_of("scanner/audio-and-video.ogg"))
 
     assert info.playable is True
@@ -148,7 +149,7 @@ def test_read_media_info_of_file_with_audio_and_video(media_reader):
     assert info.track.length == 1000
 
 
-def test_read_media_info_of_flac_file_with_embedded_image(media_reader):
+def test_read_media_info_of_flac_file_with_embedded_image(media_reader) -> None:
     uri = uri_of("scanner/embedded-image.flac")
 
     info = media_reader.read_media_info(uri)
@@ -163,7 +164,7 @@ def test_read_media_info_of_flac_file_with_embedded_image(media_reader):
 
 def test_read_media_info_without_a_demuxer_is_not_playable(
     media_reader, without_plugin_features
-):
+) -> None:
     demuxer = Gst.ElementFactory.find("oggdemux")
     assert demuxer is not None
     without_plugin_features(demuxer)
@@ -175,7 +176,7 @@ def test_read_media_info_without_a_demuxer_is_not_playable(
 
 def test_read_media_info_without_a_decoder_is_not_playable(
     media_reader, without_plugin_features
-):
+) -> None:
     decoders = Gst.ElementFactory.list_filter(
         Gst.ElementFactory.list_get_elements(
             Gst.ELEMENT_FACTORY_TYPE_DECODER | Gst.ELEMENT_FACTORY_TYPE_MEDIA_AUDIO,
@@ -193,13 +194,13 @@ def test_read_media_info_without_a_decoder_is_not_playable(
     assert info.playable is False
 
 
-def test_read_media_info_of_raw_audio_is_playable(media_reader):
+def test_read_media_info_of_raw_audio_is_playable(media_reader) -> None:
     info = media_reader.read_media_info(uri_of("song1.wav"))
 
     assert info.playable is True
 
 
-def test_read_media_info_of_text_file_is_not_playable(media_reader):
+def test_read_media_info_of_text_file_is_not_playable(media_reader) -> None:
     try:
         info = media_reader.read_media_info(uri_of("scanner/plain.txt"))
     except MediaReaderError:
@@ -208,24 +209,26 @@ def test_read_media_info_of_text_file_is_not_playable(media_reader):
     assert info.playable is False
 
 
-def test_read_media_info_of_missing_file_raises(media_reader):
+def test_read_media_info_of_missing_file_raises(media_reader) -> None:
     with pytest.raises(MediaReaderError):
         media_reader.read_media_info(uri_of("scanner/no-such-file.ogg"))
 
 
-def test_read_media_info_of_unknown_scheme_raises(media_reader):
+def test_read_media_info_of_unknown_scheme_raises(media_reader) -> None:
     with pytest.raises(MediaReaderError):
         media_reader.read_media_info("no-such-scheme:foo")
 
 
-def test_read_media_info_raises_on_timeout(media_reader):
+def test_read_media_info_raises_on_timeout(media_reader) -> None:
     with pytest.raises(MediaReaderError, match="Timeout"):
         media_reader.read_media_info(
             uri_of("scanner/simple/song1.ogg"), timeout=DurationMs(0)
         )
 
 
-def test_read_playlist_entries_over_http(fake_media_reader, httpx_mock: HTTPXMock):
+def test_read_playlist_entries_over_http(
+    fake_media_reader, httpx_mock: HTTPXMock
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.pls",
         text="[playlist]\nFile1=http://example.com/stream\nTitle1=Radio\n",
@@ -241,7 +244,7 @@ def test_read_playlist_entries_over_http(fake_media_reader, httpx_mock: HTTPXMoc
 
 def test_read_playlist_entries_joins_relative_entries_with_the_uri(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(url="http://example.com/a/radio.m3u", text="stream.mp3\n")
 
     entries = fake_media_reader.read_playlist_entries(
@@ -253,7 +256,7 @@ def test_read_playlist_entries_joins_relative_entries_with_the_uri(
 
 def test_read_playlist_entries_stops_reading_the_body_if_it_is_not_text(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/stream",
         stream=AudioStream(),
@@ -265,7 +268,7 @@ def test_read_playlist_entries_stops_reading_the_body_if_it_is_not_text(
     assert entries == ()
 
 
-def test_read_playlist_entries_of_file(fake_media_reader, tmp_path):
+def test_read_playlist_entries_of_file(fake_media_reader, tmp_path) -> None:
     path = tmp_path / "radio.m3u"
     path.write_text("#EXTM3U\n#EXTINF:-1,Radio\nhttp://example.com/stream\n")
 
@@ -274,19 +277,21 @@ def test_read_playlist_entries_of_file(fake_media_reader, tmp_path):
     assert entries == (entry("http://example.com/stream", name="Radio"),)
 
 
-def test_read_playlist_entries_of_missing_file_raises(fake_media_reader, tmp_path):
+def test_read_playlist_entries_of_missing_file_raises(
+    fake_media_reader, tmp_path
+) -> None:
     with pytest.raises(MediaReaderError):
         fake_media_reader.read_playlist_entries(path_to_uri(tmp_path / "missing.m3u"))
 
 
-def test_read_playlist_entries_of_other_scheme_raises(fake_media_reader):
+def test_read_playlist_entries_of_other_scheme_raises(fake_media_reader) -> None:
     with pytest.raises(MediaReaderError, match="scheme 'rtsp'"):
         fake_media_reader.read_playlist_entries(Uri("rtsp://example.com/radio.m3u"))
 
 
 def test_read_playlist_entries_raises_on_http_error_status(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(url="http://example.com/radio.m3u", status_code=404)
 
     with pytest.raises(MediaReaderError, match="HTTP 404"):
@@ -295,7 +300,7 @@ def test_read_playlist_entries_raises_on_http_error_status(
 
 def test_read_playlist_entries_raises_when_the_connection_fails(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_exception(httpx.ConnectError("Kaboom"))
 
     with pytest.raises(MediaReaderError, match="Kaboom"):
@@ -304,7 +309,7 @@ def test_read_playlist_entries_raises_when_the_connection_fails(
 
 def test_read_playlist_entries_raises_on_timeout(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(url="http://example.com/radio.m3u", text="stream.mp3\n")
 
     with pytest.raises(MediaReaderError, match="Timeout"):
@@ -315,7 +320,7 @@ def test_read_playlist_entries_raises_on_timeout(
 
 def test_read_playlist_entries_raises_if_the_document_is_too_large(
     fake_media_reader, httpx_mock: HTTPXMock, monkeypatch
-):
+) -> None:
     monkeypatch.setattr("mopidy.media._fetch._MAX_DOCUMENT_SIZE", 100)
     httpx_mock.add_response(
         url="http://example.com/radio.m3u",
@@ -328,7 +333,7 @@ def test_read_playlist_entries_raises_if_the_document_is_too_large(
 
 def test_read_playlist_entries_of_file_raises_if_the_document_is_too_large(
     fake_media_reader, tmp_path, monkeypatch
-):
+) -> None:
     monkeypatch.setattr("mopidy.media._fetch._MAX_DOCUMENT_SIZE", 100)
     path = tmp_path / "radio.m3u"
     path.write_text("stream.mp3\n" * 10)
@@ -337,7 +342,9 @@ def test_read_playlist_entries_of_file_raises_if_the_document_is_too_large(
         fake_media_reader.read_playlist_entries(path_to_uri(path))
 
 
-def test_find_playback_target_of_playable_uri(fake_media_reader, media_info_reader):
+def test_find_playback_target_of_playable_uri(
+    fake_media_reader, media_info_reader
+) -> None:
     media_info_reader.results["rtsp://example.com/stream"] = playable(
         "rtsp://example.com/stream"
     )
@@ -355,7 +362,7 @@ def test_find_playback_target_of_playable_uri(fake_media_reader, media_info_read
 
 def test_find_playback_target_stops_reading_the_body_if_it_is_not_text(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/stream",
         stream=AudioStream(),
@@ -375,7 +382,7 @@ def test_find_playback_target_stops_reading_the_body_if_it_is_not_text(
 
 def test_find_playback_target_tries_the_next_entry(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.pls",
         text=(
@@ -409,7 +416,7 @@ def test_find_playback_target_tries_the_next_entry(
 
 def test_find_playback_target_tries_the_next_alternative(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.xspf",
         text=(
@@ -446,7 +453,7 @@ def test_find_playback_target_tries_the_next_alternative(
 
 def test_find_playback_target_goes_into_nested_playlist_documents(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.pls",
         text="[playlist]\nFile1=http://example.com/radio.m3u\n",
@@ -476,7 +483,7 @@ def test_find_playback_target_goes_into_nested_playlist_documents(
 
 def test_find_playback_target_skips_a_uri_that_was_tried_before(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.m3u",
         text="#EXTM3U\nhttp://example.com/radio.m3u\nhttp://example.com/stream\n",
@@ -501,14 +508,14 @@ def test_find_playback_target_skips_a_uri_that_was_tried_before(
 
 def test_find_playback_target_stops_at_the_deadline(
     media_info_reader, httpx_mock: HTTPXMock, mocker
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.m3u",
         text="#EXTM3U\nhttp://example.com/a\nhttp://example.com/b\n",
     )
     monotonic = mocker.patch("time.monotonic", return_value=0)
 
-    def pass_the_deadline(request):
+    def pass_the_deadline(request) -> Never:
         monotonic.return_value = 10
         raise httpx.ConnectError(request=request, message="Kaboom")
 
@@ -530,7 +537,7 @@ def test_find_playback_target_stops_at_the_deadline(
 
 def test_find_playback_target_reads_media_info_of_hls(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(
         url="http://example.com/radio.m3u8",
         text="#EXTM3U\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\nsegment1.aac\n",
@@ -553,7 +560,7 @@ def test_find_playback_target_reads_media_info_of_hls(
 
 def test_find_playback_target_reads_media_info_of_file_that_is_not_a_playlist(
     fake_media_reader, media_info_reader
-):
+) -> None:
     uri = uri_of("song1.wav")
     media_info_reader.results[uri] = playable(uri)
 
@@ -564,7 +571,7 @@ def test_find_playback_target_reads_media_info_of_file_that_is_not_a_playlist(
 
 def test_find_playback_target_reads_media_info_if_the_fetch_fails(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_exception(
         httpx.RemoteProtocolError("illegal status line: bytearray(b'ICY 200 OK')"),
         url="http://example.com/stream",
@@ -583,7 +590,7 @@ def test_find_playback_target_reads_media_info_if_the_fetch_fails(
 
 def test_find_playback_target_gives_unverified_target_if_uri_cannot_be_read(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(url="http://example.com/stream", text="not a playlist")
 
     target = fake_media_reader.find_playback_target(
@@ -597,7 +604,7 @@ def test_find_playback_target_gives_unverified_target_if_uri_cannot_be_read(
 
 def test_find_playback_target_gives_none_if_uri_without_content_cannot_be_read(
     fake_media_reader,
-):
+) -> None:
     target = fake_media_reader.find_playback_target(
         Uri("rtsp://example.com/stream"), is_uri_allowed=None
     )
@@ -607,7 +614,7 @@ def test_find_playback_target_gives_none_if_uri_without_content_cannot_be_read(
 
 def test_find_playback_target_gives_none_if_nothing_is_found(
     fake_media_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     httpx_mock.add_response(url="http://example.com/radio.m3u", status_code=404)
 
     target = fake_media_reader.find_playback_target(
@@ -619,7 +626,7 @@ def test_find_playback_target_gives_none_if_nothing_is_found(
 
 def test_find_playback_target_skips_uris_that_are_not_allowed(
     fake_media_reader, media_info_reader, httpx_mock: HTTPXMock
-):
+) -> None:
     stream_uri = "http://example.com/stream.mp3"
     httpx_mock.add_response(
         url="http://example.com/radio.m3u",
@@ -647,7 +654,7 @@ def test_find_playback_target_skips_uris_that_are_not_allowed(
 
 def test_find_playback_target_gives_none_if_the_uri_is_not_allowed(
     fake_media_reader, media_info_reader
-):
+) -> None:
     target = fake_media_reader.find_playback_target(
         uri_of("scanner/simple/song1.ogg"), is_uri_allowed=lambda _uri: False
     )

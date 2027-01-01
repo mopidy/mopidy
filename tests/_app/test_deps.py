@@ -9,7 +9,7 @@ from mopidy._app import deps
 from mopidy._lib.gi import Gst
 
 
-def test_dependency_format():
+def test_dependency_format() -> None:
     dependency = deps.Dependency(
         name="mopidy",
         version="4.13",
@@ -32,7 +32,7 @@ def test_dependency_format():
     ]
 
 
-def test_get_dependencies():
+def test_get_dependencies() -> None:
     result = {dep.name: dep for dep in deps.get_dependencies()}
 
     assert "Executable" in result
@@ -52,7 +52,7 @@ def test_get_dependencies():
     assert ".".join(map(str, Gst.version())) in str(result["GStreamer"].version)
 
 
-def test_python_pkg(mocker: MockFixture):
+def test_python_pkg(mocker: MockFixture) -> None:
     dist_pykka = mocker.Mock()
     dist_pykka.name = "Pykka"
     dist_pykka.version = "1.1"
@@ -89,7 +89,7 @@ def test_python_pkg(mocker: MockFixture):
     assert pykka_dep.version == "1.1"
 
 
-def test_python_pkg_for_missing_dist(mocker: MockFixture):
+def test_python_pkg_for_missing_dist(mocker: MockFixture) -> None:
     get_distribution_mock = mocker.patch.object(metadata, "distribution")
     get_distribution_mock.side_effect = metadata.PackageNotFoundError("test")
 
@@ -103,7 +103,7 @@ def test_python_pkg_for_missing_dist(mocker: MockFixture):
     assert result.path is None
 
 
-def test_python_pkg_real():
+def test_python_pkg_real() -> None:
     result = deps.python_pkg(
         pkg_name="mopidy",
         seen_pkg_names=set(),
@@ -111,7 +111,7 @@ def test_python_pkg_real():
     assert result
 
 
-def test_gstreamer_info():
+def test_gstreamer_info() -> None:
     result = deps.gstreamer_info()
 
     assert "Available elements:" in result
