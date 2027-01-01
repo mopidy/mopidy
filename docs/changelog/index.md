@@ -28,6 +28,11 @@ use the audio layer, and fixes many playback problems. In Mopidy 4.1 we've:
 
 Changes to the bundled extensions affect all users.
 
+- HTTP extension: Static file responses now carry CORS headers for allowed
+  origins, like the JSON-RPC responses already did. This covers Mopidy's own
+  files and every extension's `http:static` files, so web clients on another
+  origin can fetch static assets such as cover art. (#1953)
+
 - File extension: Read the metadata of files with the new
   [`MediaReader`][mopidy.media.MediaReader] API. If some tags of a file are not
   valid, `lookup()` now keeps the other tags. Before, it gave no tags for the
