@@ -10,34 +10,64 @@ For older releases, see:
 
 ## v4.1.0 (UNRELEASED)
 
-Mopidy 4.1 adds new APIs for extensions, so that extensions no longer need to
-use the audio layer, and fixes many playback problems. In Mopidy 4.1 we've:
+Mopidy 4.1 plays more radio streams, fixes many playback problems, and adds new
+APIs for extensions, so that extensions no longer need to use the audio layer.
+In Mopidy 4.1 we've:
 
-- added a media API, which reads media and playlist documents without playing
-  them, and `mopidy media` commands that show what it reads,
-- made the file and stream extensions play more radio streams and playlist
-  documents,
-- added a notify API, which sends notifications to users,
-- added a testing API, which runs core in the tests of extensions,
+- changed the software mixer to a cubic volume scale, so that low volumes are
+  easier to set, but all volumes between 0% and 100% are quieter than before,
+- made the file and stream extensions play more radio streams, HLS streams and
+  playlist documents,
 - fixed bugs in core when the current track changes, is removed, or cannot
   play,
-- fixed race conditions in the audio layer, and
-- deprecated the audio API for use outside Mopidy core.
+- fixed race conditions in the audio layer,
+- added support for systemd socket activation, so that Mopidy can start when the
+  first client connects,
+- added `mopidy media` commands, which show what Mopidy reads from files and
+  streams,
+- added a media API, which reads media and playlist documents without playing
+  them,
+- added a notify API, which sends notifications to users,
+- added a testing API, which runs core in the tests of extensions,
+- deprecated the audio API for use outside Mopidy core, and
+- removed `GstAudio` from the audio API, the `python3 -m mopidy.audio.scan`
+  command, and the desktop file.
 
 ### Bundled extensions
 
 Changes to the bundled extensions affect all users.
 
-- File extension: Read the metadata of files with the new
-  [`MediaReader`][mopidy.media.MediaReader] API. If some tags of a file are not
-  valid, `lookup()` now keeps the other tags. Before, it gave no tags for the
-  file. (#2325, !2332)
+- Software mixer extension: Use a cubic volume scale in place of a linear scale,
+  so that low volumes are easier to set. All volumes between 0% and 100% are now
+  quieter than before, also the volume from
+  [`audio/mixer_volume`](../usage/config.md#audiomixer_volume) and the restored
+  volume from the last run. To get the same loudness as before, change 10% to
+  46%, 25% to 63%, 50% to 79%, and 75% to 91%. (#1761, !2418)
+
+- Stream extension: Play HLS streams. Before, the extension read the HLS document
+  as a playlist, and played only its first media segment, so playback stopped
+  after some seconds. (#1149, #2140, !2335)
+
+- Stream extension: If the playlist of a radio station has more than one stream,
+  try each stream until one plays as audio. Before, the extension tried only the
+  first stream. Playlists with the media type `audio/x-mpegurl` or
+  `audio/x-scpls` are now read as playlists. (#2325, #2329, !2335)
+
+- Stream extension: Play a stream as a live stream if it cannot seek and has no
+  duration, such as most internet radio streams. GStreamer then does not pause
+  playback to fill its buffer. Before, playback of some radio streams stopped
+  for several seconds at random. (#1280, #1892, !2362)
+
+- Stream extension: The [`stream/timeout`](../ext/stream.md#streamtimeout)
+  config value is now the total time to find the URI to play. Before, the limit
+  for the total time was 1000 times too long. (#2329, !2335)
+
+- File extension: If some tags of a file are not valid, keep the other tags.
+  Before, `lookup()` gave no tags for the file. (#2325, !2332)
 
 - File extension: Play playlist documents, such as PLS and M3U files with radio
-  streams, with
-  [`MediaReader.find_playback_target()`][mopidy.media.MediaReader.find_playback_target].
-  `lookup()` gives the metadata of the playback target, with the URI of the
-  playlist document. Before, playback of a playlist document failed with "This
+  streams. `lookup()` gives the metadata of the stream or file to play, with the
+  URI of the playlist document. Before, playback of a playlist document failed with "This
   appears to be a text file". (#1529, !2351)
 
 - File extension: Read the sort names of the track artist and the album artist
@@ -49,50 +79,25 @@ Changes to the bundled extensions affect all users.
   make lookups faster if your files are on slow storage. Tracks then have only a
   file name, and you cannot seek in them. (!2244)
 
-- Stream extension: Find the URI to play with
-  [`MediaReader.find_playback_target()`][mopidy.media.MediaReader.find_playback_target].
-  If the playlist of a radio station has more than one stream, the extension now
-  tries each stream until one plays as audio. Before, it tried only the first
-  stream. Playlists with the media type `audio/x-mpegurl` or `audio/x-scpls` are
-  now read as playlists, and HLS streams are no longer read as playlists.
-  (#2325, #2329, !2335)
-
-- Stream extension: The [`stream/timeout`](../ext/stream.md#streamtimeout)
-  config value is now the total time to find the URI to play. Before, the limit
-  for the total time was 1000 times too long. (#2329, !2335)
-
-- Stream extension: Play a stream as a live stream if it cannot seek and has no
-  duration, such as most internet radio streams. GStreamer then does not pause
-  playback to fill its buffer. Before, playback of some radio streams stopped
-  for several seconds at random. (#1280, #1892, !2362)
-
-- M3U extension: Read playlists with
-  [`parse_playlist_entries()`][mopidy.media.parse_playlist_entries]. A `file`
-  URI entry with no `#EXTINF` name now gets its name from the file name, as a
-  path entry did before. In a playlist with no `#EXTM3U` header, a line is
-  considered an entry only if it is a URI, or has a `/` or a file extension. (#2328, !2333)
-
-- HTTP extension: Fix the debug log message for sent JSON-RPC responses. It was
-  never logged. (!2310)
+- M3U extension: Get the name of a `file` URI entry with no `#EXTINF` name from
+  the file name, as for a path entry. In a playlist with no `#EXTM3U` header, a
+  line is considered an entry only if it is a URI, or has a `/` or a file
+  extension. (#2328, !2333)
 
 - HTTP extension: Support systemd socket activation, so that systemd can start
   Mopidy when the first client connects. See
   [Start Mopidy when a client connects](../usage/service.md#start-mopidy-when-a-client-connects).
   (!2020, !2419)
 
-- Software mixer extension: Use a cubic volume scale in place of a linear scale,
-  so that low volumes are easier to set. All volumes between 0% and 100% are now
-  quieter than before, also the volume from
-  [`audio/mixer_volume`](../usage/config.md#audiomixer_volume) and the restored
-  volume from the last run. To get the same loudness as before, change 10% to
-  46%, 25% to 63%, 50% to 79%, and 75% to 91%. (#1761, !2418)
+- HTTP extension: Fix the debug log message for sent JSON-RPC responses. It was
+  never logged. (!2310)
 
 ### CLI
 
 - Add the `mopidy media` command group, with the subcommands `info`,
-  `playlist-entries` and `playback-target`. They show what the
-  [`MediaReader`][mopidy.media.MediaReader] reads from files and URIs, to debug
-  missing metadata and radio stations that do not play. See [Built in
+  `playlist-entries` and `playback-target`. They show what Mopidy
+  reads from files and URIs, to debug missing metadata and radio stations that do
+  not play. See [Built in
   commands](../reference/command.md#built-in-commands). (#2330, !2336)
 
 - Remove the `python3 -m mopidy.audio.scan` debug command. Use
@@ -141,18 +146,19 @@ Changes to core affect all users, and the events that frontends and clients get.
   track with repeat mode off, it gives the TLID of the current track. Before, it
   gave `None`. (#1694, !1876, !2421)
 
-- Remove the workaround for #232. Core no longer changes the playback
-  state to paused when a backend pauses the audio pipeline without a call to
-  core. No known backend does this. Before, if a client called
+- Keep the playback state correct if a client calls
   [`pause()`][mopidy.core.PlaybackController.pause] and
-  [`resume()`][mopidy.core.PlaybackController.resume] with no wait between
-  them, the playback state could stay paused while the audio played. (!2358)
+  [`resume()`][mopidy.core.PlaybackController.resume] with no wait between them.
+  Before, the playback state could stay paused while the audio played. Core no
+  longer changes the playback state to paused when a backend pauses the audio
+  pipeline without a call to core. No known backend does this. (#232, !2358)
 
 ### Audio pipeline
 
 Changes to the audio pipeline affect all users.
 
-- Handle all GStreamer bus messages on the audio actor thread. Before,
+- Fix race conditions in the audio state. All GStreamer bus messages are now
+  handled on the audio actor thread. Before,
   the GLib main loop thread and the actor thread changed the audio state at the
   same time, with no synchronization. The "Race condition happened" warning
   from #1222 and #1430 is removed, because this race is gone. (!2305)
