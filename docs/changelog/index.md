@@ -16,8 +16,8 @@ In Mopidy 4.1 we've:
 
 - changed the software mixer to a cubic volume scale, so that low volumes are
   easier to set, but all volumes between 0% and 100% are quieter than before,
-- made the file and stream extensions play more radio streams, HLS streams and
-  playlist documents,
+- made the file and stream extensions play more radio streams, such as HLS
+  streams, and more playlist documents,
 - fixed bugs in core when the current track changes, is removed, or cannot
   play,
 - fixed race conditions in the audio layer,
@@ -67,8 +67,8 @@ Changes to the bundled extensions affect all users.
 
 - File extension: Play playlist documents, such as PLS and M3U files with radio
   streams. `lookup()` gives the metadata of the stream or file to play, with the
-  URI of the playlist document. Before, playback of a playlist document failed with "This
-  appears to be a text file". (#1529, !2351)
+  URI of the playlist document. Before, playback of a playlist document failed
+  with "This appears to be a text file". (#1529, !2351)
 
 - File extension: Read the sort names of the track artist and the album artist
   from the file tags, such as `ARTISTSORT` and `ALBUMARTISTSORT` in FLAC files.
@@ -97,8 +97,8 @@ Changes to the bundled extensions affect all users.
 - Add the `mopidy media` command group, with the subcommands `info`,
   `playlist-entries` and `playback-target`. They show what Mopidy
   reads from files and URIs, to debug missing metadata and radio stations that do
-  not play. See [Built in
-  commands](../reference/command.md#built-in-commands). (#2330, !2336)
+  not play. See
+  [Built in commands](../reference/command.md#built-in-commands). (#2330, !2336)
 
 - Remove the `python3 -m mopidy.audio.scan` debug command. Use
   `mopidy media info` instead. The new command shows the metadata as a track,
@@ -158,10 +158,10 @@ Changes to core affect all users, and the events that frontends and clients get.
 Changes to the audio pipeline affect all users.
 
 - Fix race conditions in the audio state. All GStreamer bus messages are now
-  handled on the audio actor thread. Before,
-  the GLib main loop thread and the actor thread changed the audio state at the
-  same time, with no synchronization. The "Race condition happened" warning
-  from #1222 and #1430 is removed, because this race is gone. (!2305)
+  handled on the audio actor thread. Before, the GLib main loop thread and the
+  actor thread changed the audio state at the same time, with no
+  synchronization. The "Race condition happened" warning from #1222 and #1430 is
+  removed, because this race is gone. (!2305)
 
 - Stop startup at once if the configured `audio/output` cannot be
   created. Before, Mopidy continued to build a pipeline with no output in it,
@@ -195,6 +195,17 @@ Changes to the Core API affect frontends and clients.
   `get_images()` returned tuples of images. In JSON, the result is the same.
   (#1459, !2422)
 
+- Deprecate [`PlaybackController.set_state()`][mopidy.core.PlaybackController.set_state].
+  Use [`play()`][mopidy.core.PlaybackController.play],
+  [`pause()`][mopidy.core.PlaybackController.pause],
+  [`resume()`][mopidy.core.PlaybackController.resume], and
+  [`stop()`][mopidy.core.PlaybackController.stop] instead. The method now calls
+  the playback command that gives the new state, so that the playback state
+  and the audio pipeline do not differ. For example, `set_state("stopped")`
+  stops the pipeline and releases the output device. Before, it changed only
+  the playback state. Calls that do not match a playback command change
+  nothing. The method will be removed in Mopidy 5.0. (!2355)
+
 ### Backend API
 
 Changes to the Backend API affect backend extensions.
@@ -219,9 +230,9 @@ reference](../reference/media.md) has an example.
 
 - [`MediaReader.read_media_info()`][mopidy.media.MediaReader.read_media_info]
   reads the media info of one URI: the metadata as a
-  [`Track`][mopidy.models.Track], if the media decoded as audio, if the media
-  allows seeking, and the embedded images. Tags that are not valid are left out.
-  (#2325, !2332)
+  [`Track`][mopidy.models.Track], if the media is audio that an installed decoder
+  accepts, if the media allows seeking, and the embedded images. Tags that are
+  not valid are left out. The reader does not decode the media. (#2127, #2325, !2332, !2338, !2352, !2353)
 
 - [`MediaReader.read_playlist_entries()`][mopidy.media.MediaReader.read_playlist_entries]
   fetches a playlist document from a `file`, `http` or `https` URI and parses
@@ -244,13 +255,6 @@ reference](../reference/media.md) has an example.
   from the playlist document, and all alternative URIs of the entry. HLS and
   DASH documents give no entries, as they usually should be passed directly to
   the playback engine. (#2327, !2333)
-
-- Read media with the `parsebin` GStreamer element, in place of the
-  `typefind` and `decodebin` elements. `parsebin` is the modern parsing stage
-  also used internally by `uridecodebin3`. It demuxes and parses streams without
-  ever plugging decoders, which is exactly what the media reader wants. This
-  replaces the custom `autoplug-select` callback that faked the same behavior
-  on top of `decodebin`. (#2127, !2338, !2352, !2353)
 
 ### Notify API
 
@@ -305,6 +309,10 @@ media API, the testing API and the Core API, and use no part of
 from `mopidy.audio`, and when you use the scanner or a tag helper. The deprecated
 names will be removed in Mopidy 5.0.
 
+- Remove `GstAudio` from `mopidy.audio`. It is the GStreamer implementation of
+  the [`Audio`][mopidy.audio.Audio] API, and is not part of the public API.
+  (!2384)
+
 - Deprecate the `audio` argument of [`Backend`][mopidy.backend.Backend] and
   [`PlaybackProvider`][mopidy.backend.PlaybackProvider], and make it optional.
   The bundled file, stream and M3U backends no longer take it. Mopidy gives
@@ -337,10 +345,6 @@ names will be removed in Mopidy 5.0.
   core with a dummy audio layer use
   [`DummyServer`][mopidy.testing.DummyServer]. (!2409)
 
-- Remove `GstAudio` from `mopidy.audio`. It is the GStreamer implementation of
-  the [`Audio`][mopidy.audio.Audio] API, and is not part of the public API.
-  (!2384)
-
 - The deprecated `mopidy.audio.scan.Scanner` now raises
   [`ScannerError`][mopidy.exceptions.ScannerError] for a URI scheme that no
   GStreamer element can open. Before, it raised `GLib.Error`. (!2347)
@@ -355,17 +359,6 @@ names will be removed in Mopidy 5.0.
 - Deprecate `mopidy.__version__`. Mopidy no longer uses it itself, and reading
   it gives a `DeprecationWarning`. Use `importlib.metadata.version("mopidy")`
   instead. It will be removed in Mopidy 5.0. (!2298, !2376)
-
-- Deprecate [`PlaybackController.set_state()`][mopidy.core.PlaybackController.set_state].
-  Use [`play()`][mopidy.core.PlaybackController.play],
-  [`pause()`][mopidy.core.PlaybackController.pause],
-  [`resume()`][mopidy.core.PlaybackController.resume], and
-  [`stop()`][mopidy.core.PlaybackController.stop] instead. The method now calls
-  the playback command that gives the new state, so that the playback state
-  and the audio pipeline do not differ. For example, `set_state("stopped")`
-  stops the pipeline and releases the output device. Before, it changed only
-  the playback state. Calls that do not match a playback command change
-  nothing. The method will be removed in Mopidy 5.0. (!2355)
 
 ### Other changes
 
@@ -394,6 +387,11 @@ names will be removed in Mopidy 5.0.
 - Run the linters and type checkers on Python 3.15 in CI. (!2339)
 
 - Use only ty for type checking, and remove pyright. (!2397)
+
+- Move the docs to GitHub Pages, and add a
+  [maintenance policy](../about/maintainers.md), a description of how to report
+  security vulnerabilities, and more help for extension authors in the
+  [extension guide](../guides/extensiondev.md). (!2410, !2413, !2415, !2416)
 
 ## v4.0.6 (2026-12-31)
 
