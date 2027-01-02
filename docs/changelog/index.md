@@ -16,8 +16,10 @@ In Mopidy 4.1 we've:
 
 - changed the software mixer to a cubic volume scale, so that low volumes are
   easier to set, but all volumes between 0% and 100% are quieter than before,
-- made the file and stream extensions play more radio streams, such as HLS
-  streams, and more playlist documents,
+- made the file extension play playlist files on disk, such as PLS and M3U files
+  with radio streams,
+- made the stream extension play more radio streams, such as HLS streams, and try
+  each stream in the playlist of a radio station until one plays,
 - fixed bugs in core when the current track changes, is removed, or cannot
   play,
 - fixed race conditions in the audio layer,
@@ -331,9 +333,6 @@ names will be removed in Mopidy 5.0.
   API, and will be removed in Mopidy 5.0. Catch
   [`MediaReaderError`][mopidy.media.MediaReaderError] instead. (#2326, !2337)
 
-- Deprecate [`AudioProxy`][mopidy.audio.AudioProxy] in `mopidy.audio`. A
-  backend with no `audio` argument has no use for it. (!2409)
-
 - Deprecate [`supported_uri_schemes()`][mopidy.audio.supported_uri_schemes] in
   `mopidy.audio`. It has no replacement. (!2409)
 
@@ -341,9 +340,10 @@ names will be removed in Mopidy 5.0.
   Frontends get the playback events from
   [`CoreListener`][mopidy.core.CoreListener]. (!2409)
 
-- Deprecate [`Audio`][mopidy.audio.Audio] in `mopidy.audio`. Tests that drive
-  core with a dummy audio layer use
-  [`DummyServer`][mopidy.testing.DummyServer]. (!2409)
+- Deprecate [`Audio`][mopidy.audio.Audio] and its proxy
+  [`AudioProxy`][mopidy.audio.AudioProxy] in `mopidy.audio`. A backend with no
+  `audio` argument has no use for them. Tests that drive core with a dummy audio
+  layer use [`DummyServer`][mopidy.testing.DummyServer]. (!2409)
 
 - The deprecated `mopidy.audio.scan.Scanner` now raises
   [`ScannerError`][mopidy.exceptions.ScannerError] for a URI scheme that no
