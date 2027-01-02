@@ -8,7 +8,7 @@ For older releases, see:
 [Changelog 1.x](1.x.md) ·
 [Changelog 0.x](0.x.md)
 
-## v4.1.0 (UNRELEASED)
+## v4.1.0 (2027-01-02)
 
 Mopidy 4.1 plays more radio streams, fixes many playback problems, and adds new
 APIs for extensions, so that extensions no longer need to use the audio layer.
