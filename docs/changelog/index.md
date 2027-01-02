@@ -21,7 +21,7 @@ use the audio layer, and fixes many playback problems. In Mopidy 4.1 we've:
 - added a testing API, which runs core in the tests of extensions,
 - fixed bugs in core when the current track changes, is removed, or cannot
   play,
-- fixed race conditions and crashes in the audio layer, and
+- fixed race conditions in the audio layer, and
 - deprecated the audio API for use outside Mopidy core.
 
 ### Bundled extensions
@@ -70,7 +70,7 @@ Changes to the bundled extensions affect all users.
   [`parse_playlist_entries()`][mopidy.media.parse_playlist_entries]. A `file`
   URI entry with no `#EXTINF` name now gets its name from the file name, as a
   path entry did before. In a playlist with no `#EXTM3U` header, a line is
-  considered an entry only if it has a `/` or a file extension. (#2328, !2333)
+  considered an entry only if it is a URI, or has a `/` or a file extension. (#2328, !2333)
 
 - HTTP extension: Fix the debug log message for sent JSON-RPC responses. It was
   never logged. (!2310)
@@ -135,8 +135,11 @@ Changes to core affect all users, and the events that frontends and clients get.
   `previous()` on the first track goes to the last track. Before, the current
   track started again. With repeat mode off, `previous()` on the first track now
   starts it again. Before, playback stopped. This is the same behavior as in
-  MPD. Random mode does not change: the current track starts again. (#1694,
-  !1876, !2421)
+  MPD. Random mode does not change: the current track starts again.
+  [`get_previous_tlid()`][mopidy.core.TracklistController.get_previous_tlid]
+  gives the TLID of the same track as `previous()` goes to. Thus, on the first
+  track with repeat mode off, it gives the TLID of the current track. Before, it
+  gave `None`. (#1694, !1876, !2421)
 
 - Remove the workaround for #232. Core no longer changes the playback
   state to paused when a backend pauses the audio pipeline without a call to
@@ -167,7 +170,9 @@ Changes to the Core API affect frontends and clients.
   that [`get_images()`][mopidy.core.LibraryController.get_images] gives for it.
   The [`ImageData`][mopidy.models.ImageData] model has the bytes of the image.
   In JSON, such as with Mopidy-HTTP's JSON-RPC API, the bytes are base64
-  encoded. Images larger than 16 MiB are not returned. (!2390)
+  encoded. Images larger than 16 MiB are not returned. The result is `None` if
+  the backend does not implement this method. No bundled backend implements it.
+  (!2390)
 
 - Compare tracklist entries by TLID. This makes
   [`remove()`][mopidy.core.TracklistController.remove] and other tracklist
@@ -224,7 +229,7 @@ reference](../reference/media.md) has an example.
   entry. It stops the download at the first chunk that is not text, so it reads
   only the start of an audio stream. The
   [`PlaybackTarget`][mopidy.media.PlaybackTarget] has the URI, its media info
-  and the playlist entry that it came from. (#2329, !2334)
+  and the playlist entry that it came from. (#2329, !2334, !2429)
 
 - [`parse_playlist_entries()`][mopidy.media.parse_playlist_entries] parses the
   playlist entries of a playlist document from bytes, without I/O. It reads M3U,
@@ -290,9 +295,9 @@ extensions, with no copies of the dummy classes from the Mopidy tests. See the
 
 The audio API is now deprecated for use outside Mopidy core. Extensions use the
 media API, the testing API and the Core API, and use no part of
-`mopidy.audio`. An import of a deprecated name from `mopidy.audio` gives a
-`DeprecationWarning`, and the names will be removed from `mopidy.audio` in
-Mopidy 5.0.
+`mopidy.audio`. You get a `DeprecationWarning` when you import a deprecated name
+from `mopidy.audio`, and when you use the scanner or a tag helper. The deprecated
+names will be removed in Mopidy 5.0.
 
 - Deprecate the `audio` argument of [`Backend`][mopidy.backend.Backend] and
   [`PlaybackProvider`][mopidy.backend.PlaybackProvider], and make it optional.
@@ -316,7 +321,7 @@ Mopidy 5.0.
   backend with no `audio` argument has no use for it. (!2409)
 
 - Deprecate [`supported_uri_schemes()`][mopidy.audio.supported_uri_schemes] in
-  `mopidy.audio`. (!2409)
+  `mopidy.audio`. It has no replacement. (!2409)
 
 - Deprecate [`AudioListener`][mopidy.audio.AudioListener] in `mopidy.audio`.
   Frontends get the playback events from
@@ -338,7 +343,8 @@ Mopidy 5.0.
 
 - Deprecate the `Extension.version` class attribute. Mopidy now gets the version
   from the distribution that registers the extension's entry point, and no
-  longer reads the attribute. (!2298)
+  longer reads the attribute. Mopidy 4.0 reads it, so keep the attribute until
+  your extension requires `mopidy >= 4.1.0`. (!2298)
 
 - Deprecate `mopidy.__version__`. Mopidy no longer uses it itself, and reading
   it gives a `DeprecationWarning`. Use `importlib.metadata.version("mopidy")`
