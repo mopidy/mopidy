@@ -21,11 +21,6 @@ if [ -e "$stable_src" ]; then
   git worktree remove --force "$stable_src"
 fi
 git worktree add --detach "$stable_src" "$tag"
-# v4.0.5 and older do not enable the version selector.
-if ! grep -q '^\[project\.extra\.version\]' "$stable_src/zensical.toml"; then
-  printf '\n[project.extra.version]\nprovider = "mike"\ndefault = "stable"\n' \
-    >>"$stable_src/zensical.toml"
-fi
 build_docs "$stable_src"
 
 rm -rf "$out"
